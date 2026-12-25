@@ -2,3 +2,4 @@
 Data/
 license.json
 *.zip
+!download/LapScope-latest.zip

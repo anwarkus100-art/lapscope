@@ -1,2 +1,3 @@
 # Keep the shipped files byte-for-byte (Windows needs CRLF in .bat, BOM in .ps1).
 LapScope/** -text
+download/*.zip binary

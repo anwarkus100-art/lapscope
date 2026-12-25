@@ -2,7 +2,8 @@
 
 Laptop & PC health check for Windows 10 / 11. Runs from a pen drive, no installation.
 
-- Download and help: https://arsolutionbd.com/lapscope/
+- **[Download (ZIP)](https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip)**
+- Help: https://arsolutionbd.com/lapscope/
 - Full guide (English + বাংলা): [`LapScope/README.txt`](LapScope/README.txt)
 
 Developed by A&R Solution BD. © A&R Solution BD, all rights reserved. The source is
