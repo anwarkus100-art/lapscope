@@ -80,7 +80,9 @@ Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","a
   (WebCrypto / IEEE P1363, not DER), base64url. It must match the public key `AR.LIC_PUB` in `core.js`.
 - Always answer with HTTP **200**, also for errors: other codes appear in the app as "no internet".
 - Send `Content-Type: application/json; charset=utf-8`, or PowerShell 5.1 breaks Bangla names.
-- `activate` waits 20 s, `check` only 4 s. A new or formatted pen drive has a new `device`: allow a few per code.
+- `activate` waits 20 s, `check` only 4 s. `device` = volume serial of the drive LapScope runs from:
+  deleting and copying LapScope again keeps it, formatting changes it, a laptop's C: has its own. The same code + same
+  `device` must always get a licence again. Rule for a new `device`: see `NEXT-VERSION.md`.
 - **Copies** (tested 2026-12-25, v4.1 and v4.2): a licence copied to another pen drive, or edited, does not work there;
   Pro stays locked. The server must count the different `device` values per code and answer `limit` / `locked`.
   Known gap: a full disk image can copy the volume serial too.
