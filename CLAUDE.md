@@ -52,14 +52,14 @@ The same 7 steps are in the header of `checker.ps1` ("Engineering procedure").
   and `https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip`.
 
 ## Facts already checked (don't read the code again for these)
-**Free period** (tested 2026-12-26 in v4.1 and v4.2 with the dates 2027-09-10 and 2027-09-11):
+**Free period** (tested 2026-12-25 in v4.1 and v4.2 with the dates 2027-09-10 and 2027-09-11):
 - `AR.PRO_FREE_UNTIL = '2027-09-10'` in `core.js`, the same in v4.0, v4.1 and v4.2. That day is still free; from
   2027-09-11 Pro locks by itself, also without internet. Keep the date in every new version unless the owner changes it.
 - "Today" is never earlier than the newest date in `Data\.seen`, so turning the clock back does not help.
 - Always free: the scan, the short tests, the 1 GB SSD speed check.
 - v4.2+ gets a changed date through the automatic update; v4.0 / v4.1 cannot be changed any more.
 
-**Old versions (v4.0, v4.1) cannot update themselves.** All four ZIPs ever published were read (2026-12-26). Their only
+**Old versions (v4.0, v4.1) cannot update themselves.** All four ZIPs ever published were read (2026-12-25). Their only
 contact with the website is the Pro licence: `activate` (when a code is entered) and `check` (every 7 days, only if
 `Data\license.json` exists). They use only `ok`, `license`, `error` and `status` from the reply; nothing in it can show
 a message, download or run a file. So these users must download v4.2 once by hand; after that updates are automatic.
