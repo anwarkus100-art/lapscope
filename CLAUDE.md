@@ -9,6 +9,16 @@ or PC from a pen drive and compares saved ones. No installation, no build step.
 - **This repo is PUBLIC.** Never commit keys, customer data, sales figures, a `Data/` folder
   (serial numbers, licence) or the owner's private ZIP. The licence private key is never here.
 
+## Owner's work protocol (follow for every version, in this order)
+The same 7 steps are in the header of `checker.ps1` ("Engineering procedure").
+1. **Research**: official docs, how Windows / the brands really behave; read these notes before the code.
+2. **Plan**: short Bangla bullet list to the owner; wait for "শুরু করো".
+3. **Design**: which file does what, what is saved where, how it looks (both languages, phone, dark).
+4. **Risks**: what can go wrong (false alarm, no admin, no internet, write-protected pen drive, privacy) and the answer to each.
+5. **Code**: smallest change; PowerShell 5.1; keep old saved data readable.
+6. **Test**: Windows test + Chromium pages + the owner's real laptop. Say plainly what was not tested.
+7. **Deliver**: ZIP, link, website; go live only after the owner says so. Then update this file and `NEXT-VERSION.md`.
+
 ## Files
 | Path | Role |
 |---|---|
@@ -40,6 +50,38 @@ or PC from a pen drive and compares saved ones. No installation, no build step.
   `/lapscope/code`, `/api/lapscope/activate`, `/api/lapscope/check`,
   `/downloads/LapScope-latest.zip`, `/downloads/version.json` (read by the automatic update),
   and `https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip`.
+
+## Facts already checked (don't read the code again for these)
+**Free period** (tested 2026-12-26 in v4.1 and v4.2 with the dates 2027-09-10 and 2027-09-11):
+- `AR.PRO_FREE_UNTIL = '2027-09-10'` in `core.js`, the same in v4.0, v4.1 and v4.2. That day is still free; from
+  2027-09-11 Pro locks by itself, also without internet. Keep the date in every new version unless the owner changes it.
+- "Today" is never earlier than the newest date in `Data\.seen`, so turning the clock back does not help.
+- Always free: the scan, the short tests, the 1 GB SSD speed check.
+- v4.2+ gets a changed date through the automatic update; v4.0 / v4.1 cannot be changed any more.
+
+**Old versions (v4.0, v4.1) cannot update themselves.** All four ZIPs ever published were read (2026-12-26). Their only
+contact with the website is the Pro licence: `activate` (when a code is entered) and `check` (every 7 days, only if
+`Data\license.json` exists). They use only `ok`, `license`, `error` and `status` from the reply; nothing in it can show
+a message, download or run a file. So these users must download v4.2 once by hand; after that updates are automatic.
+They reach the website through links in the app (home, `/lapscope/buy`, `/lapscope/code`): put the "new version" notice there.
+
+**Update:** v4.2+ reads `version.json` once a day while open -> ZIP from this repo -> SHA-256 must match -> installs
+on close or at the next start. No match = download button only. It never touches `Data\`.
+
+## Pro licence: what the website must answer (server not built yet)
+Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","app":"4.2"}`.
+| Address | Reply |
+|---|---|
+| `/api/lapscope/activate` | `{"ok":true,"license":{...}}` or `{"ok":false,"error":"invalid"}` (also `locked`, `limit`) |
+| `/api/lapscope/check` | `{"status":"ok"}` or `{"status":"locked"}` (`locked` turns Pro off on that pen drive) |
+- `license` = `{"v":1,"code","holder","device","issued","sig"}`; all text except `v`; `device` exactly as received;
+  `issued` as `YYYY-MM-DD`; no `|` in `holder`.
+- `sig` = ECDSA P-256 / SHA-256 over the UTF-8 text `LSPRO1|code|holder|device|issued`, raw 64-byte r+s
+  (WebCrypto / IEEE P1363, not DER), base64url. It must match the public key `AR.LIC_PUB` in `core.js`.
+- Always answer with HTTP **200**, also for errors: other codes appear in the app as "no internet".
+- Send `Content-Type: application/json; charset=utf-8`, or PowerShell 5.1 breaks Bangla names.
+- `activate` waits 20 s, `check` only 4 s. A new or formatted pen drive has a new `device`: allow a few per code.
+- The private key lives only in the website's secret settings and the owner's backup. Never in a repo.
 
 ## New version
 1. Change the number: `checker.ps1` (header, `$AppVersion`, banner), `core.js` (header,
