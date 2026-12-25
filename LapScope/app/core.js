@@ -1,5 +1,6 @@
 /* ==========================================================================
-   A&R LapScope A–Z v4.1 — Laptop & PC Health Check — A to Z — shared logic (used by report.html and compare.html)
+   A&R LapScope A–Z v4.2 — Laptop & PC Health Check — A to Z — shared logic (used by report.html and compare.html)
+   v4.2: once-a-day check for a new version (AR.updateInit).
    v4.1: share (WhatsApp text, app link, offline QR code), RAM quick test + Windows Memory
          Diagnostic result, SSD usage history + SSD stress test.
    v4.0: Pro licence — everything free until 10 Sep 2027, then Pro features need a code
@@ -2979,7 +2980,7 @@ AR.scores = function (c, state, flags) {
    - "Today" comes from the scanner (never earlier than the newest saved file),
      so turning the clock back does not extend the free period.
    ===================================================================== */
-AR.APP_VERSION = '4.1';
+AR.APP_VERSION = '4.2';
 AR.PRO_FREE_UNTIL = '2027-09-10';
 AR.SITE = 'https://arsolutionbd.com';
 AR.BUY_URL = AR.SITE + '/lapscope/buy';
@@ -3238,6 +3239,49 @@ AR.openShare = function (o) {
     msg((await AR.copyText(t)) ? L('✔ The download link is also copied.', '✔ ডাউনলোড লিংকও কপি হয়েছে।') : '');
   };
   m.classList.add('on');
+};
+
+/* ---------------- v4.2 new-version check ----------------
+   At most one successful check a day per browser, only while the save service runs (never
+   from a saved report copy). It only READS version.json: no laptop data, no cookies, no
+   referrer. No internet = silent, tried again at the next start. Never replaces files. */
+AR.UPDATE_URL = AR.SITE + '/downloads/version.json';
+AR.DOWNLOAD_URL = AR.SITE + '/api/download';
+AR.isVersion = v => typeof v === 'string' && /^\d{1,4}(\.\d{1,4}){1,3}$/.test(v);
+AR.isNewer = function (a, b) {
+  if (!AR.isVersion(a) || !AR.isVersion(b)) return false;
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+  return false;
+};
+AR.showUpdate = function (v) {
+  const main = document.querySelector('main'); if (!main) return;
+  let el = document.getElementById('updateBar');
+  if (!AR.isNewer(v, AR.APP_VERSION)) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'updateBar'; el.className = 'noprint'; el.setAttribute('role', 'status');
+    el.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid #1d4ed8;border-radius:12px;background:var(--card);color:var(--ink)';
+    main.prepend(el);
+  }
+  el.innerHTML = `<div style="flex:1;min-width:220px"><b>${L(`New version ${v} is out`, `নতুন ভার্সন ${bnD(v)} এসেছে`)}</b><div style="font-size:13px;color:var(--mute)">${L(`You have ${AR.APP_VERSION}. After updating, copy the old "Data" folder into the new "LapScope" folder.`, `আপনার কাছে আছে ${bnD(AR.APP_VERSION)}। আপডেটের পর পুরোনো "Data" ফোল্ডারটা নতুন "LapScope" ফোল্ডারে কপি করুন।`)}</div></div>
+    <a href="${AR.DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:700;text-decoration:none">${L('Download', 'ডাউনলোড করুন')}</a>`;
+};
+AR.updateInit = async function (o) {
+  if (!o || !o.server) return;
+  const KEY = 'arls_update', now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && saved.version) AR.showUpdate(saved.version);
+  if (saved && saved.day === day) return;
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
+  try {
+    const r = await fetch(AR.UPDATE_URL, {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', signal:ac.signal});
+    const v = r.ok ? await r.json() : null;
+    if (!v || !AR.isVersion(v.version)) return;
+    try { localStorage.setItem(KEY, JSON.stringify({day, version:v.version})); } catch (e) {}
+    AR.showUpdate(v.version);
+  } catch (e) {} finally { clearTimeout(timer); }
 };
 
 G.AR = AR;

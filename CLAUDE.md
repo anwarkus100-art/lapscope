@@ -32,14 +32,16 @@ or PC from a pen drive and compares saved ones. No installation, no build step.
   10-min stress test, SSD stress test, full Windows RAM test, comparison, print/PDF.
 - Permanent addresses used by the app: `arsolutionbd.com/lapscope`, `/lapscope/buy`,
   `/lapscope/code`, `/api/lapscope/activate`, `/api/lapscope/check`,
-  `/downloads/LapScope-latest.zip`, `/downloads/version.json`.
+  `/downloads/LapScope-latest.zip`, `/downloads/version.json`, `/api/download` (v4.2 update button).
 
 ## New version
-1. Change the number everywhere: `grep -rn "4\.1" LapScope` (both `.bat`, `checker.ps1`
+1. Change the number everywhere: `grep -rn "4\.2" LapScope` (both `.bat`, `checker.ps1`
    header + `$AppVersion` + banner, `core.js` header + `AR.APP_VERSION`, header and footer of
    both pages, `README.txt`). Leave history lines alone. Add "NEW IN vX.Y" to `README.txt`.
 2. Test the pages in headless Chromium against a mock of the local service (both languages,
    dark mode, mobile width). PowerShell changes need a run on a real Windows laptop.
 3. Commit, tag `vX.Y`, then: `git archive --format=zip -o LapScope-latest.zip vX.Y LapScope`
+   Cloud sessions cannot push tags (403): the owner creates the tag on the Release page.
 4. GitHub Release `vX.Y` with that file; the name `LapScope-latest.zip` never changes.
-5. Update `version.json` (and page text) in the website repo, only after the Release is up.
+5. Update `version.json` (and page text) in the website repo, only after the Release is up:
+   v4.2+ copies read it once a day and point people to the download.

@@ -7,7 +7,7 @@
 <script>try { if (localStorage.getItem('arlc_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
 <title>Laptop &amp; PC Health Check — A&amp;R LapScope A–Z</title>
 <!--
-  A&R LapScope A–Z v4.1 (formerly "A&R Laptop Checker") — Laptop & PC Health Check — A to Z — Developed by A&R Solution BD (anwar.kus@gmail.com)
+  A&R LapScope A–Z v4.2 (formerly "A&R Laptop Checker") — Laptop & PC Health Check — A to Z — Developed by A&R Solution BD (anwar.kus@gmail.com)
   v4.1: wording (any laptop or PC), share card (WhatsApp / app link / QR), RAM test (quick + Windows full test), SSD history + SSD stress test, PRO badge layout.
   v4.0: Pro licence (free until 10 Sep 2027), warranty button + battery report link on the top cards, arsolutionbd.com.
   v3.3: temperature from the CPU zone, stuck-sensor detection, live temperature during the stress test.
@@ -539,7 +539,7 @@
   <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD.</a></div>
   <div class="tagline">Android Apps · Windows Software · Web Solutions</div>
   <div>🌐 <a href="https://arsolutionbd.com/" target="_blank" rel="noopener"><b>arsolutionbd.com</b></a> · <a href="mailto:anwar.kus@gmail.com">anwar.kus@gmail.com</a></div>
-  <div class="muted" data-bn="A&amp;R LapScope A–Z v4.1 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.1 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
+  <div class="muted" data-bn="A&amp;R LapScope A–Z v4.2 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.2 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
 </footer>
 
 <script src="core.js"></script>
@@ -563,6 +563,7 @@ AR.initLang(); AR.applyStatic();
 const {L, esc, arr, num, bnD} = AR;
 const $ = s => document.querySelector(s);
 const SERVER = !!TOKEN && /^https?:/.test(location.protocol);
+AR.updateInit({server:SERVER}); // v4.2: new version? (once a day)
 const D = DATA || {};
 $('#langBtn').textContent = AR.BN ? 'English' : 'Bangla'; // English mode is 100% English
 $('#langBtn').onclick = () => AR.setLang(AR.BN ? 'en' : 'bn');

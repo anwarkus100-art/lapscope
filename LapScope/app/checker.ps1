@@ -1,9 +1,14 @@
 ﻿<#
 ==========================================================================
- A&R LapScope A-Z  v4.1   (formerly "A&R Laptop Checker")
+ A&R LapScope A-Z  v4.2   (formerly "A&R Laptop Checker")
  Developed by A&R Solution BD  -  anwar.kus@gmail.com  -  arsolutionbd.com
  Android Apps - Windows Software - Web Solutions
 
+ v4.2 changes: once a day the report / comparison page reads
+           https://arsolutionbd.com/downloads/version.json (app\core.js, AR.updateInit)
+           and shows a download button when a newer version is out. Nothing is sent
+           and nothing is replaced automatically. The scanner is unchanged except
+           the version number.
  v4.1 changes: wording "Laptop & PC Health Check - A to Z"; if the browser does not
            open within ~10 s (no request arrives) the address is opened again with
            ShellExecute, then url.dll, and it is always copied to the clipboard;
@@ -105,7 +110,7 @@ trap {
 }
 $app  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $app
-$AppVersion = '4.1'
+$AppVersion = '4.2'
 $LicApi = 'https://arsolutionbd.com/api/lapscope'
 
 function Say($t) { Write-Host "  > $t" -ForegroundColor Cyan }
@@ -269,7 +274,7 @@ function Open-InBrowser([string]$target) {
 
 Write-Host ""
 Write-Host "  ==========================================================" -ForegroundColor DarkGray
-Write-Host "   A&R LapScope A-Z  v4.1  -  Laptop & PC Health Check - A to Z" -ForegroundColor Green
+Write-Host "   A&R LapScope A-Z  v4.2  -  Laptop & PC Health Check - A to Z" -ForegroundColor Green
 Write-Host "   Developed by A&R Solution BD  |  anwar.kus@gmail.com" -ForegroundColor Gray
 Write-Host "  ==========================================================" -ForegroundColor DarkGray
 Write-Host ""

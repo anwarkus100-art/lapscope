@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  LapScope A-Z v4.1 - STEP 1: check THIS laptop
+REM  LapScope A-Z v4.2 - STEP 1: check THIS laptop
 REM  Developed by A-and-R Solution BD  (anwar.kus@gmail.com)
 REM  Asks for Administrator (battery, SSD, BIOS-lock data).
 REM  If refused, still runs with limited checks.

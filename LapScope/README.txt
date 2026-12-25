@@ -1,4 +1,4 @@
-﻿A&R LapScope A-Z  v4.1   (formerly "A&R Laptop Checker")
+﻿A&R LapScope A-Z  v4.2   (formerly "A&R Laptop Checker")
 Laptop & PC Health Check - A to Z
 Developed by A&R Solution BD.  |  anwar.kus@gmail.com  |  https://arsolutionbd.com/
 Android Apps · Windows Software · Web Solutions
@@ -7,6 +7,14 @@ Portable tool (NO installation) to check any laptop or desktop PC - new or used,
 before buying or any time - save every one on the pendrive, and compare them
 with graphs.
 Runs on Windows 10 / 11. Any brand, any processor generation.
+
+NEW IN v4.2
+  - New version notice: when you start LapScope with internet, it looks once
+    a day at arsolutionbd.com for a newer version. If there is one, the
+    report shows a "Download" button. Nothing is replaced by itself: download
+    it, then copy the old "Data" folder into the new "LapScope" folder.
+  - Privacy: this only reads the version number. No laptop data is sent.
+    Without internet LapScope works exactly as before.
 
 NEW IN v4.1
   - New name line: "Laptop & PC Health Check - A to Z". It checks any
@@ -199,8 +207,9 @@ D) QUESTIONS
   or changes the BIOS, settings or registry. The CPU stress test makes the
   laptop warm (that is the test); if cooling is bad the laptop may slow down
   or shut itself down for protection - that reveals the fault, no damage.
-- Does it use the internet?  No. Only the optional warranty button opens the
-  brand's website.
+- Does it need the internet?  No. If there is internet, it looks once a day
+  for a new version (it only reads the version number). The warranty button
+  opens the brand's website, and Pro is activated once online.
 - "Files missing": copy the whole folder again (not from inside the ZIP).
 - Antivirus warning: choose Allow. Windows S mode cannot run .bat files - open
   app\report.html for the tests and checklist only.
@@ -242,7 +251,12 @@ D) QUESTIONS
   চলবে, ইনস্টল লাগবে না। তবে তখন ডেটা ওই ল্যাপটপের কপিতেই সেভ হবে।
   কয়েকটা ল্যাপটপ তুলনা করতে সবসময় একই পেনড্রাইভ থেকে চালান।
 
-ঙ) ল্যাপটপের ক্ষতি হবে?
+ঙ) ইন্টারনেট লাগে?
+  না। ইন্টারনেট থাকলে দিনে একবার শুধু নতুন ভার্সন এসেছে কি না দেখে।
+  ল্যাপটপের কোনো তথ্য পাঠায় না। নতুন ভার্সন থাকলে রিপোর্টে "ডাউনলোড করুন"
+  বাটন আসবে; নিজে থেকে কিছু বদলাবে না।
+
+চ) ল্যাপটপের ক্ষতি হবে?
   না। শুধু তথ্য পড়ে; BIOS, সেটিং বা রেজিস্ট্রি বদলায় না। স্ট্রেস টেস্টে
   ল্যাপটপ গরম হয়, কুলিং খারাপ হলে নিজে স্লো বা বন্ধ হতে পারে, এতে ক্ষতি
   হয় না, বরং সমস্যাটা ধরা পড়ে।
