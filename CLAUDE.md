@@ -81,6 +81,12 @@ Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","a
 - Always answer with HTTP **200**, also for errors: other codes appear in the app as "no internet".
 - Send `Content-Type: application/json; charset=utf-8`, or PowerShell 5.1 breaks Bangla names.
 - `activate` waits 20 s, `check` only 4 s. A new or formatted pen drive has a new `device`: allow a few per code.
+- **Copies** (tested 2026-12-25, v4.1 and v4.2): a licence copied to another pen drive, or edited, does not work there;
+  Pro stays locked. The server must count the different `device` values per code and answer `limit` / `locked`.
+  Known gap: a full disk image can copy the volume serial too.
+- **Term is not decided** (owner: Tk 100 for one year or for life). v4.0-v4.2 say "lifetime" in the app and README, and
+  their licence has no end date. One year needs a new version (end date inside the signed text, new wording)
+  before sales start; the server sees the version in `app`.
 - The private key lives only in the website's secret settings and the owner's backup. Never in a repo.
 
 ## New version
