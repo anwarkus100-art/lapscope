@@ -6,6 +6,8 @@ or PC from a pen drive and compares saved ones. No installation, no build step.
 
 ## Working with the owner
 - Reply in simple Bangla. Show a short bullet plan first; write code only after "শুরু করো".
+- The website goes live (its `main`) only after "লাইভ করো". Work in this repo goes straight to `main`, no pull request.
+- The owner often dictates by voice: "প্রফেসর / প্রো ফিচার" = Pro, "প্লান এমডি" = `NEXT-VERSION.md` here, `PLAN.md` on the website.
 - **This repo is PUBLIC.** Never commit keys, customer data, sales figures, a `Data/` folder
   (serial numbers, licence) or the owner's private ZIP. The licence private key is never here.
 
@@ -101,6 +103,10 @@ Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","a
    `AR.APP_VERSION`), header and footer of both pages, `README.txt` + "NEW IN vX.Y".
 2. Test the pages in headless Chromium with sample data (both languages, dark, phone width).
    Push a branch: the Windows test must pass. SSD generation needs a real NVMe laptop.
+   How: serve `LapScope/` with a small local Node server that fills the placeholders the scanner fills in the pages
+   (`/*__DATA__*/null`, `/*__TOKEN__*/''`, `/*__ID__*/''`, `/*__TODAY__*/''`), answers `POST /api/...` with JSON and
+   `/Data/laptops.js` with `window.AR_LAPTOPS=[...]`; open `report.html#bn` / `#en` in Playwright. Setting `__TODAY__`
+   to 2027-09-10 and 2027-09-11 tests the Pro lock. Use made-up laptops only, never a real serial number.
 3. `git archive --format=zip -o download/LapScope-latest.zip HEAD LapScope`, commit, push to `main`.
 4. Website repo: `version.json` = version, date, size and `sha256` of that exact ZIP, plus the version
    on `/lapscope/`. **This step sends the update to every user's LapScope**, so do it last,
