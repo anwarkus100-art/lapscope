@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  LapScope A-Z v4.2 - STEP 2: compare all checked laptops
+REM  LapScope A-Z - STEP 2: compare all checked laptops
 REM  Developed by A-and-R Solution BD  (anwar.kus@gmail.com)
 REM  Shows every laptop saved on this pendrive side by side,
 REM  with score graphs. Delete one / reset all is available here.

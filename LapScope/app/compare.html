@@ -144,6 +144,9 @@
   @media print{[data-theme=dark]{--bg:#fff;--card:#fff;--ink:#101828;--mute:#667085;--line:#e6e9f0;--soft:#f7f8fb;--ok:#15803d;--okbg:#e8f7ee;--warn:#b45309;--warnbg:#fff4e5;--bad:#b91c1c;--badbg:#fdecec;--acc:#2563eb;--accbg:#eaf1ff;--info:#1d4ed8;--infobg:#e9f0ff;--grid:#e9edf3;--hlrow:#fffbea;--hlhead:#fff1b8;color-scheme:light}
     [data-theme=dark] footer .brand .amp{color:#000} .topbar{background:#fff;color:#000;box-shadow:none} .topbar .title span{color:#475467}}
   @media print{.noprint,.tb-btn{display:none!important} .topbar{position:static} body{background:#fff}}
+  #updateBar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid #1d4ed8;border-radius:12px;background:var(--card)}
+  #updateBar .ut{flex:1;min-width:220px} #updateBar .ut span{display:block;font-size:13px;color:var(--mute)}
+  #updateBar a{padding:9px 16px;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
@@ -165,7 +168,7 @@
 <div id="tip"></div>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
 <footer>
-  <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD.</a></div>
+  <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD</a></div>
   <div class="tagline">Android Apps · Windows Software · Web Solutions</div>
   <div>🌐 <a href="https://arsolutionbd.com/" target="_blank" rel="noopener"><b>arsolutionbd.com</b></a> · <a href="mailto:anwar.kus@gmail.com">anwar.kus@gmail.com</a></div>
   <div class="muted" data-bn="A&amp;R LapScope A–Z v4.2 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.2 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
@@ -187,7 +190,7 @@ AR.initLang(); AR.applyStatic();
 const {L, esc, arr, num, bnD} = AR;
 const $ = s => document.querySelector(s);
 const SERVER = !!TOKEN && /^https?:/.test(location.protocol);
-AR.updateInit({server:SERVER}); // v4.2: new version? (once a day)
+AR.updateInit({server:SERVER, token:TOKEN}); // v4.2: automatic update notice
 $('#langBtn').textContent = AR.BN ? 'English' : 'Bangla'; // English mode is 100% English
 $('#langBtn').onclick = () => AR.setLang(AR.BN ? 'en' : 'bn');
 /* dark / light mode (remembered in this browser) */
@@ -354,7 +357,8 @@ function table(){
     {hl:1, h:L('RAM (GB · MHz)', 'র‍্যাম (GB · MHz)'), v:it => it.ks.ramGB ? `${ramChips(it)}<br><span class="muted">${esc(it.ks.ramType)}${it.ks.ramMHz ? '' : ' · ' + L('MHz unknown', 'MHz অজানা')}</span>` : '—', n:it => it.c.ramGB ? it.sc.parts.ram : null},
     {hl:1, h:L('Storage (size · type · health)', 'স্টোরেজ (সাইজ · টাইপ · হেলথ)'), v:it => { const d = it.ks.disk; if (!d) return '—';
       return `${diskChip(it)}${d.count > 1 ? `<br><span class="muted">${L(`${d.count} drives, ${d.totalGB} GB total`, `${bnD(d.count)}টা ড্রাইভ, মোট ${bnD(d.totalGB)} GB`)}</span>` : ''}<br><span class="badge b-${d.cls}">${!d.healthy || d.errs ? L('Problem found!', 'সমস্যা আছে!') : d.healthPct != null ? L('Health ', 'হেলথ ') + num(d.healthPct) + '%' : L('Healthy', 'ভালো')}</span>`; }, n:it => it.sc.parts.storage},
-    {h:L('Drive speed', 'ড্রাইভ স্পিড'), v:it => it.hw.speed && it.hw.speed.mbps ? num(it.hw.speed.mbps) + ' MB/s' : '—', n:it => it.hw.speed ? +it.hw.speed.mbps : null},
+    {h:L('SSD generation', 'SSD জেনারেশন'), v:it => it.ks.disk && it.ks.disk.gen ? esc(it.ks.disk.gen) : '—', n:it => { const p = AR.pcie(it.c.mainDisk); return p ? p.gen : null; }},
+    {h:L('Drive write speed', 'ড্রাইভে লেখার স্পিড'), v:it => it.ks.disk && it.ks.disk.mbps ? num(it.ks.disk.mbps) + ' MB/s' : '—', n:it => it.ks.disk ? it.ks.disk.mbps : null},
     {hl:1, h:L('Battery (health · cycles · maker)', 'ব্যাটারি (হেলথ · সাইকেল · মেকার)'), v:it => (battChip(it) || '—') + (it.bc ? `<br><span class="muted">${AR.batteryLine(it.bc)}</span><br><span class="badge b-${it.bc.cls}" title="${esc(it.bc.notes.join(' ').replace(/<[^>]+>/g, ''))}">${it.bc.label}</span>${it.bc.ageTxt ? `<br><span class="muted">${L('laptop age ', 'ল্যাপটপের বয়স ')}${it.bc.ageTxt}</span>` : ''}` : ''), n:it => it.ks.batt},
     {mark:1, h:L('Temperature (now)', 'তাপমাত্রা (এখন)'), v:it => { const t = AR.thermalCheck(it.c, (it.state && it.state.tests || {}).stress); if (!t) return `<span class="muted">${L('not reported', 'পাওয়া যায়নি')}</span>`;
       if (t.stuck) return `<span class="muted" style="text-decoration:line-through">${num(t.t)}°C</span> <span class="badge b-na">${L('Sensor stuck — ignore', 'সেন্সর আটকে — উপেক্ষা করুন')}</span>`;

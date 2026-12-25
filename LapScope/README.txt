@@ -1,6 +1,6 @@
 ﻿A&R LapScope A-Z  v4.2   (formerly "A&R Laptop Checker")
 Laptop & PC Health Check - A to Z
-Developed by A&R Solution BD.  |  anwar.kus@gmail.com  |  https://arsolutionbd.com/
+Developed by A&R Solution BD  |  anwar.kus@gmail.com  |  https://arsolutionbd.com/
 Android Apps · Windows Software · Web Solutions
 ==================================================================================
 Portable tool (NO installation) to check any laptop or desktop PC - new or used,
@@ -9,12 +9,21 @@ with graphs.
 Runs on Windows 10 / 11. Any brand, any processor generation.
 
 NEW IN v4.2
-  - New version notice: when you start LapScope with internet, it looks once
-    a day at arsolutionbd.com for a newer version. If there is one, the
-    report shows a "Download" button. Nothing is replaced by itself: download
-    it, then copy the old "Data" folder into the new "LapScope" folder.
-  - Privacy: this only reads the version number. No laptop data is sent.
-    Without internet LapScope works exactly as before.
+  - Automatic update: while LapScope is open and there is internet, it looks
+    at arsolutionbd.com for a newer version, at most once a day. A newer
+    version is downloaded, checked and installed by itself when you click
+    Finish (or at the next start). It cannot be switched off. Your saved
+    laptops and your licence stay as they are.
+  - Privacy: the update only downloads. No laptop data is sent. Without
+    internet LapScope works exactly as before.
+  - SSD generation: shows PCIe Gen 3, Gen 4 or Gen 5 for NVMe SSDs, and
+    whether the laptop runs the SSD at a lower speed. SATA SSDs have no such
+    generation. Some laptops (Intel RST / VMD) hide it: then "not reported".
+  - SSD speed check (free) is now a button: Tests > SSD test. The scan itself
+    no longer writes a test file, so it is faster.
+  - With two drives, the one that holds Windows is shown as the main drive.
+  - A hard disk no longer shows "health 100%", and errors that a drive has
+    corrected by itself are no longer a red warning.
 
 NEW IN v4.1
   - New name line: "Laptop & PC Health Check - A to Z". It checks any
@@ -207,9 +216,9 @@ D) QUESTIONS
   or changes the BIOS, settings or registry. The CPU stress test makes the
   laptop warm (that is the test); if cooling is bad the laptop may slow down
   or shut itself down for protection - that reveals the fault, no damage.
-- Does it need the internet?  No. If there is internet, it looks once a day
-  for a new version (it only reads the version number). The warranty button
-  opens the brand's website, and Pro is activated once online.
+- Does it need the internet?  No. If there is internet, it updates itself
+  (at most one check a day; nothing about the laptop is sent). The warranty
+  button opens the brand's website, and Pro is activated once online.
 - "Files missing": copy the whole folder again (not from inside the ZIP).
 - Antivirus warning: choose Allow. Windows S mode cannot run .bat files - open
   app\report.html for the tests and checklist only.
@@ -252,9 +261,10 @@ D) QUESTIONS
   কয়েকটা ল্যাপটপ তুলনা করতে সবসময় একই পেনড্রাইভ থেকে চালান।
 
 ঙ) ইন্টারনেট লাগে?
-  না। ইন্টারনেট থাকলে দিনে একবার শুধু নতুন ভার্সন এসেছে কি না দেখে।
-  ল্যাপটপের কোনো তথ্য পাঠায় না। নতুন ভার্সন থাকলে রিপোর্টে "ডাউনলোড করুন"
-  বাটন আসবে; নিজে থেকে কিছু বদলাবে না।
+  না। তবে LapScope খোলা থাকা অবস্থায় ইন্টারনেট পেলে দিনে একবার দেখে নতুন
+  ভার্সন এসেছে কি না। এলে নিজে নামিয়ে যাচাই করে, "শেষ করুন" চাপলে (বা পরের
+  বার চালু করলে) নিজেই বসে যায়। এটা বন্ধ করা যায় না। সেভ করা ল্যাপটপ আর
+  লাইসেন্স আগের মতোই থাকে। ল্যাপটপের কোনো তথ্য পাঠায় না।
 
 চ) ল্যাপটপের ক্ষতি হবে?
   না। শুধু তথ্য পড়ে; BIOS, সেটিং বা রেজিস্ট্রি বদলায় না। স্ট্রেস টেস্টে

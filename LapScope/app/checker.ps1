@@ -4,11 +4,14 @@
  Developed by A&R Solution BD  -  anwar.kus@gmail.com  -  arsolutionbd.com
  Android Apps - Windows Software - Web Solutions
 
- v4.2 changes: once a day the report / comparison page reads
-           https://arsolutionbd.com/downloads/version.json (app\core.js, AR.updateInit)
-           and shows a download button when a newer version is out. Nothing is sent
-           and nothing is replaced automatically. The scanner is unchanged except
-           the version number.
+ v4.2 changes: automatic update (see "Automatic update" below): as soon as there is
+           internet, at most one successful check a day, a newer version is downloaded,
+           checked (SHA-256 from arsolutionbd.com) and installed when LapScope closes or
+           at the next start; it cannot be switched off and sends nothing about the laptop.
+           SSD generation (PCIe Gen 3 / 4 / 5) from the NVMe controller; the drive that
+           holds Windows is marked; corrected drive errors are not treated as damage.
+           The scan no longer writes a speed-test file: the SSD speed check is a button
+           in the report (POST /api/disktest/start with mb = 1024, free).
  v4.1 changes: wording "Laptop & PC Health Check - A to Z"; if the browser does not
            open within ~10 s (no request arrives) the address is opened again with
            ShellExecute, then url.dll, and it is always copied to the clipboard;
@@ -56,9 +59,10 @@
  Modes   : -Mode check    scan THIS laptop, save it, open its report
            -Mode compare  open the comparison page (no scan, no admin needed)
  Target  : Windows 10 / 11 (Windows PowerShell 5.1 - built in, nothing to install)
- Safety  : Reads information only; never touches BIOS, settings or registry.
-           Writes only: a 512 MB temp file for the disk speed test (deleted
-           automatically) and the report/data files on the pendrive.
+ Safety  : The scan reads information only; never touches BIOS, settings or registry.
+           Writes only: the report/data files on the pendrive, LapScope's own files
+           (automatic update), and a temporary file when the user starts an SSD
+           check (deleted automatically).
            A tiny web service listens on 127.0.0.1 only (this computer, not the
            network) while the window is open, so the browser can save test
            results to the pendrive. Every request needs a random token.
@@ -112,6 +116,8 @@ $app  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $app
 $AppVersion = '4.2'
 $LicApi = 'https://arsolutionbd.com/api/lapscope'
+$UpdInfoUrl = 'https://arsolutionbd.com/downloads/version.json'
+$UpdZipUrl  = 'https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip'
 
 function Say($t) { Write-Host "  > $t" -ForegroundColor Cyan }
 function Str($v) { if ($null -eq $v) { return '' } return ("$v").Trim() }
@@ -154,6 +160,24 @@ function Read-Thermal {
         }
     } catch {}
     return $out
+}
+function Get-NvmeLink([string]$index) {
+    # v4.2: PCIe link of the NVMe controller behind a disk. Values = PCIe generation
+    # (1-6) and lanes. Only a real NVMe controller (PCI class 0108) counts: behind Intel
+    # RST / VMD the parent is another device, and then the generation stays unknown.
+    if ($index -notmatch '^\d+$') { return $null }
+    try {
+        $dd = @(Q 'Win32_DiskDrive' 'root\cimv2' "Index=$index")[0]
+        if (-not $dd) { return $null }
+        $par = Str (Get-PnpDeviceProperty -InstanceId $dd.PNPDeviceID -KeyName 'DEVPKEY_Device_Parent' -ErrorAction Stop).Data
+        if ($par -notmatch '^PCI\\') { return $null }
+        $p = @{}
+        Get-PnpDeviceProperty -InstanceId $par -KeyName 'DEVPKEY_Device_CompatibleIds', 'DEVPKEY_PciDevice_CurrentLinkSpeed', 'DEVPKEY_PciDevice_CurrentLinkWidth', 'DEVPKEY_PciDevice_MaxLinkSpeed', 'DEVPKEY_PciDevice_MaxLinkWidth' -ErrorAction Stop | ForEach-Object { $p[(Str $_.KeyName)] = $_.Data }
+        if ((@($p['DEVPKEY_Device_CompatibleIds']) -join ' ') -notmatch 'CC_0108') { return $null }
+        $o = [ordered]@{ gen = [int]$p['DEVPKEY_PciDevice_MaxLinkSpeed']; now = [int]$p['DEVPKEY_PciDevice_CurrentLinkSpeed']; lanes = [int]$p['DEVPKEY_PciDevice_MaxLinkWidth']; lanesNow = [int]$p['DEVPKEY_PciDevice_CurrentLinkWidth'] }
+        if ($o.gen -lt 1 -or $o.gen -gt 7) { return $null }
+        return $o
+    } catch { return $null }
 }
 function Names($items) { return @($items | ForEach-Object { Str $_.Name } | Where-Object { $_ } | Sort-Object -Unique) }
 function Read-Utf8([string]$p) { return [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) }
@@ -237,9 +261,10 @@ function Start-DiskTest([int]$mb) {
     try { $drv = Get-PSDrive -Name $env:TEMP.Substring(0, 1) -ErrorAction Stop } catch { }
     if (-not $drv) { return 'space' }
     $free = [int64]$drv.Free
-    # leave at least 4 GB free after the test file
+    # leave at least 4 GB free after the test file (2 GB for the small speed check)
     if ($mb -le 0) { $mb = 4096 }
-    $mb = [int][math]::Min($mb, [math]::Floor(($free - 4GB) / 1MB / 64) * 64)
+    $keep = 4GB; if ($mb -le 1024) { $keep = 2GB }
+    $mb = [int][math]::Min($mb, [math]::Floor(($free - $keep) / 1MB / 64) * 64)
     if ($mb -lt 1024) { return 'space' }
     if ($script:diskJob) { try { $script:diskJob.PS.Dispose() } catch { } }
     $sync = [hashtable]::Synchronized(@{ state = 'run'; phase = 'prep'; done = 0; rdone = 0; total = [int]($mb / 64); w = @(); r = @(); bad = 0; cached = $false; err = ''; stop = $false; sec = 0; mb = $mb; drive = $env:TEMP.Substring(0, 2) })
@@ -296,6 +321,144 @@ $lapDir = Join-Path $dataDir 'laptops'
 $repDir = Join-Path $dataDir 'Reports'
 New-Item -ItemType Directory -Path $lapDir -Force | Out-Null
 New-Item -ItemType Directory -Path $repDir -Force | Out-Null
+
+# ---------------- v4.2: Automatic update ----------------
+# While LapScope is open a background job waits for internet, reads version.json (at most
+# one successful check a day) and downloads a newer version to Data\update. The ZIP is used
+# only when its SHA-256 equals the one in version.json on arsolutionbd.com. It is installed
+# when LapScope closes, or at the next start. Only app\ and README.txt are replaced: never
+# Data\, and never the two .bat files (Windows reads a running .bat from the disk).
+$script:updJob = $null
+$script:updSync = $null
+$updScript = {
+    param($sync, $c)
+    function Get-Bytes([string]$url, [int]$max) {
+        $q = [Net.WebRequest]::Create($url)
+        $q.Timeout = 15000; $q.ReadWriteTimeout = 20000; $q.UserAgent = 'LapScope'
+        $q.CachePolicy = New-Object Net.Cache.RequestCachePolicy([Net.Cache.RequestCacheLevel]::NoCacheNoStore)
+        $a = $q.GetResponse()
+        try {
+            $st = $a.GetResponseStream(); $ms = New-Object IO.MemoryStream; $b = New-Object byte[] 65536
+            while (($k = $st.Read($b, 0, $b.Length)) -gt 0) {
+                $ms.Write($b, 0, $k)
+                if ($ms.Length -gt $max -or $sync.stop) { throw 'stopped' }
+            }
+            return ,$ms.ToArray()
+        } finally { $a.Close() }
+    }
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+    $fails = 0
+    while (-not $sync.stop) {
+        $found = ''
+        try {
+            if ([Net.NetworkInformation.NetworkInterface]::GetIsNetworkAvailable()) {
+                $j = ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString((Get-Bytes $c.info 65536))) -ErrorAction Stop
+                $v = [string]$j.version
+                if ($v -match '^\d{1,4}(\.\d{1,4}){1,3}$') {
+                    $day = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+                    if ([version]$v -le [version]$c.current) {
+                        [IO.File]::WriteAllText($c.stamp, "$day $v"); $sync.state = 'current'; return
+                    }
+                    $found = $v; $sha = ([string]$j.sha256).ToUpperInvariant()
+                    if (-not $c.canInstall -or $sha -notmatch '^[0-9A-F]{64}$') {
+                        [IO.File]::WriteAllText($c.stamp, "$day $v"); $sync.version = $v; $sync.state = 'notify'; return
+                    }
+                    $zip = Get-Bytes $c.zip 20971520
+                    $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($zip)) -replace '-', ''
+                    if ($h -ne $sha) { throw 'hash' }
+                    [void][IO.Directory]::CreateDirectory($c.dir)
+                    $pj = Join-Path $c.dir 'pending.json'
+                    if ([IO.File]::Exists($pj)) { [IO.File]::Delete($pj) }
+                    [IO.File]::WriteAllBytes((Join-Path $c.dir 'LapScope.zip'), $zip)
+                    [IO.File]::WriteAllText($pj, '{"version":"' + $v + '","sha256":"' + $sha + '"}')
+                    [IO.File]::WriteAllText($c.stamp, "$day $v")
+                    $sync.version = $v; $sync.state = 'ready'; return
+                }
+            }
+        } catch {
+            # a newer version is known but could not be downloaded: tell the user after 3 tries
+            if ($found) { $fails++; if ($fails -ge 3) { $sync.version = $found; $sync.state = 'notify'; return } }
+        }
+        for ($i = 0; $i -lt $c.waitSec * 4 -and -not $sync.stop; $i++) { Start-Sleep -Milliseconds 250 }
+    }
+}
+function Start-UpdateCheck {
+    $sync = [hashtable]::Synchronized(@{ state = 'wait'; version = ''; stop = $false })
+    $script:updSync = $sync
+    $stamp = Join-Path $dataDir '.upcheck'
+    try {
+        $t = ([string](Get-Content -LiteralPath $stamp -TotalCount 1 -ErrorAction Stop)).Trim() -split ' '
+        if ($t[0] -eq (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)) {
+            # already checked today
+            $sync.state = 'current'
+            if ([version]$t[1] -gt [version]$AppVersion) { $sync.version = $t[1]; $sync.state = 'notify' }
+            return
+        }
+    } catch { }
+    $cfg = @{ info = $UpdInfoUrl; zip = $UpdZipUrl; dir = (Join-Path $dataDir 'update'); stamp = $stamp; current = $AppVersion; canInstall = (-not $dataWarn); waitSec = 15 }
+    try {
+        $ps = [powershell]::Create()
+        [void]$ps.AddScript($updScript).AddArgument($sync).AddArgument($cfg)
+        $script:updJob = @{ PS = $ps; Handle = $ps.BeginInvoke() }
+    } catch { }
+}
+function Stop-UpdateCheck {
+    if ($script:updSync) { $script:updSync.stop = $true }
+    if ($script:updJob) { $n = 0; while (-not $script:updJob.Handle.IsCompleted -and $n -lt 12) { Start-Sleep -Milliseconds 250; $n++ } }
+}
+# Installs a downloaded version. Returns $true when the files were replaced.
+function Install-Update {
+    $dir = Join-Path $dataDir 'update'; $pj = Join-Path $dir 'pending.json'; $zp = Join-Path $dir 'LapScope.zip'
+    if ($dataWarn -or -not (Test-Path -LiteralPath $pj)) { return $false }
+    $files = [ordered]@{}; $ver = ''
+    try {
+        $o = ConvertFrom-Json -InputObject (Read-Utf8 $pj) -ErrorAction Stop
+        $ver = [string]$o.version
+        if ([version]$ver -le [version]$AppVersion) { throw 'old' }
+        $bytes = [IO.File]::ReadAllBytes($zp)
+        $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)) -replace '-', ''
+        if ($h -ne [string]$o.sha256) { throw 'hash' }
+        Add-Type -AssemblyName System.IO.Compression -ErrorAction Stop
+        $ms = New-Object IO.MemoryStream(,$bytes)
+        $za = New-Object IO.Compression.ZipArchive($ms)
+        foreach ($en in $za.Entries) {
+            $n = $en.FullName.Replace('\', '/')
+            if ($n -match '^LapScope/(app/[A-Za-z0-9_-]+\.(ps1|js|html|css|svg|png)|README\.txt)$') {
+                $m2 = New-Object IO.MemoryStream; $es = $en.Open(); $es.CopyTo($m2); $es.Close()
+                $files[$n.Substring(9)] = $m2.ToArray()
+            }
+        }
+        foreach ($need in 'app/checker.ps1', 'app/core.js', 'app/report.html', 'app/compare.html') {
+            if (-not $files.Contains($need) -or $files[$need].Length -lt 1000) { throw 'incomplete' }
+        }
+        $src = [Text.Encoding]::UTF8.GetString($files['app/checker.ps1']).TrimStart([char]0xFEFF)
+        if (-not $src.Contains("`$AppVersion = '$ver'")) { throw 'version' }
+        $tk = $null; $er = $null
+        [void][Management.Automation.Language.Parser]::ParseInput($src, [ref]$tk, [ref]$er)
+        if (@($er).Count -gt 0) { throw 'syntax' }
+    } catch {
+        # damaged or not newer: drop it and check again at the next start
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $dataDir '.upcheck') -Force -ErrorAction SilentlyContinue
+        return $false
+    }
+    try {
+        # everything is written next to the old files first, then swapped in; checker.ps1 last,
+        # so an interrupted update is simply repeated at the next start
+        $names = @($files.Keys | Where-Object { $_ -ne 'app/checker.ps1' }) + 'app/checker.ps1'
+        foreach ($n in $names) { [IO.File]::WriteAllBytes((Join-Path $root ($n + '.new')), $files[$n]) }
+        foreach ($n in $names) { Move-Item -LiteralPath (Join-Path $root ($n + '.new')) -Destination (Join-Path $root $n) -Force -ErrorAction Stop }
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  > LapScope was updated to version $ver" -ForegroundColor Green
+        return $true
+    } catch { return $false }
+}
+if (Install-Update) {
+    # start again with the new files
+    & (Join-Path $app 'checker.ps1') -Mode $Mode
+    exit
+}
+Start-UpdateCheck
 
 # ---------------- v4.0 Pro licence helpers ----------------
 function Get-DeviceId {
@@ -574,8 +737,11 @@ try {
 # ---------------- Storage ----------------
 Say 'Storage health'
 try {
+    $sysDisk = ''
+    try { $sysDisk = Str (Get-Partition -DriveLetter $env:SystemDrive.Substring(0, 1) -ErrorAction Stop).DiskNumber } catch { }
     $d.disks = @(Get-PhysicalDisk | Where-Object { $_ } | ForEach-Object {
         $r = $_ | Get-StorageReliabilityCounter
+        $ln = $null; if ((Str $_.BusType) -match 'NVMe|RAID') { $ln = Get-NvmeLink (Str $_.DeviceId) }
         [ordered]@{
             name         = Str $_.FriendlyName
             media        = Str $_.MediaType
@@ -595,6 +761,8 @@ try {
             writeErrUnc  = $r.WriteErrorsUncorrected
             startStop    = $r.StartStopCycleCount
             powerCycles  = $r.PowerCycleCount
+            sys          = ($sysDisk -ne '' -and (Str $_.DeviceId) -eq $sysDisk)
+            pcie         = $ln
         }
     })
     if ($d.disks.Count -eq 0) {
@@ -607,37 +775,6 @@ try {
         [ordered]@{ drive = Str $_.DeviceID; sizeGB = [math]::Round(([double]$_.Size) / 1e9); freeGB = [math]::Round(([double]$_.FreeSpace) / 1e9); fs = Str $_.FileSystem }
     })
 } catch { $d.disks = @() }
-
-# ---------------- Disk write speed (temporary file, auto-deleted) ----------------
-Say 'Disk write speed test (max 15 sec)'
-$d.speed = $null
-$fs = $null; $tmp = $null
-try {
-    $drvLetter = $env:TEMP.Substring(0, 1)
-    $drv = Get-PSDrive -Name $drvLetter
-    if ($drv -and $drv.Free -gt 3GB) {
-        $tmp = Join-Path $env:TEMP ('arlc_speed_' + [guid]::NewGuid().ToString('N') + '.tmp')
-        $buf = New-Object byte[] (4MB)
-        (New-Object Random).NextBytes($buf)
-        $opts = [IO.FileOptions]::WriteThrough -bor [IO.FileOptions]::DeleteOnClose
-        $fs = New-Object IO.FileStream($tmp, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, $opts)
-        $written = 0
-        $sw = [Diagnostics.Stopwatch]::StartNew()
-        while ($written -lt 512MB -and $sw.Elapsed.TotalSeconds -lt 15) { $fs.Write($buf, 0, $buf.Length); $written += $buf.Length }
-        $fs.Flush($true)
-        $sw.Stop()
-        $d.speed = [ordered]@{
-            drive     = "${drvLetter}:"
-            mbWritten = [int]($written / 1MB)
-            seconds   = [math]::Round($sw.Elapsed.TotalSeconds, 2)
-            mbps      = [math]::Round(($written / 1MB) / [math]::Max(0.01, $sw.Elapsed.TotalSeconds))
-        }
-    }
-} catch { $d.speed = $null }
-finally {
-    if ($fs) { $fs.Dispose() }
-    if ($tmp -and (Test-Path $tmp)) { Remove-Item $tmp -Force }
-}
 
 # ---------------- Battery ----------------
 Say 'Battery'
@@ -971,6 +1108,11 @@ function Route($s, $r) {
             catch { Send-Text $s 200 $J '{"ok":false,"error":"start"}' }
             return
         }
+        if ($p -eq '/api/update/status') {
+            $u = $script:updSync
+            Send-Text $s 200 $J ('{"state":"' + $u.state + '","version":"' + $u.version + '"}')
+            return
+        }
         if ($p -eq '/api/disktest/start') {
             $mb = 4096
             try { $v = [int](ConvertFrom-Json -InputObject $r.body).mb; if ($v -ge 1024 -and $v -le 8192) { $mb = $v } } catch { }
@@ -1157,6 +1299,8 @@ while ($script:running) {
 }
 try { $listener.Stop() } catch { }
 Stop-DiskTest
+Stop-UpdateCheck
+[void](Install-Update)
 Write-Host ""
 Write-Host "  Finished. Everything is saved on the pendrive. This window will close." -ForegroundColor Green
 Start-Sleep -Seconds 3

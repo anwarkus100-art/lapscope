@@ -322,6 +322,14 @@
     .scorenote,.hero2 .ring .num span,.hero2 .hsub,.hero2 .muted{color:#475467!important} .hero2 .cat .bar{background:#e6e9f0} .verdict{border:1px solid #999} .tests{display:none!important} .tile.mark{box-shadow:none}}
   @media print{.hero2{color:#000;background:#fff;border:1px solid #ccc} .hero2 .ring .num b{color:#000} .hlabel,.hchip{color:#000;border-color:#999} #themeBtn{display:none}}
   @media print{.noprint,.tests,.panel,.secnav,.topbar .tb-btn,.pill{display:none!important} .topbar{position:static;background:#fff;color:#000} .topbar .title span{color:#333} body{background:#fff} .judge{display:none}}
+  #updateBar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid #1d4ed8;border-radius:12px;background:var(--card)}
+  #updateBar .ut{flex:1;min-width:220px} #updateBar .ut span{display:block;font-size:13px;color:var(--mute)}
+  #updateBar a{padding:9px 16px;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:700;text-decoration:none}
+  .bars:empty{display:none} button:disabled{opacity:.5;cursor:default}
+  .todo{display:inline-block;margin:12px 0 0 8px;padding:8px 14px;border-radius:12px;background:#fff;color:#1d4ed8;font-weight:700;font-size:15px;text-decoration:none}
+  .ssdhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)} .ssdhead b{font-size:16px} .ssdhead span{font-weight:700;color:#0d9488} .ssdhead small{flex-basis:100%;font-size:13px;color:var(--mute)}
+  .ssdgo{display:grid;grid-template-columns:1fr 1fr;gap:14px} .ssdgo p{margin:6px 0 0}
+  @media (max-width:640px){.ssdgo{grid-template-columns:1fr} .todo{margin-left:0} .topbar .in{gap:6px;padding:8px 10px} .topbar .az{display:none} .tb-btn{white-space:nowrap;padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -509,8 +517,13 @@
     </div>
     <div class="panel" id="pDisk">
       <div id="diskHist"></div>
-      <p data-bn="<b>SSD চাপ টেস্ট</b> <span class=&quot;probadge&quot;>PRO</span>: ড্রাইভে একটা অস্থায়ী ফাইল (৪ GB পর্যন্ত) লিখে পুরো সময় স্পিড মাপা হয়, তারপর আবার পড়ে প্রতিটি অংশ মিলিয়ে দেখা হয়। শেষে ফাইল মুছে যায়। অন্তত ৫ GB খালি জায়গা লাগে, সময় ১–৩ মিনিট।"><b>SSD stress test</b> <span class="probadge">PRO</span>: writes a temporary file (up to 4 GB) to the drive and measures the speed the whole time, then reads it back and checks every part. The file is deleted at the end. Needs at least 5 GB free space; takes 1–3 minutes.</p>
-      <button id="diskGo" data-bn="SSD টেস্ট শুরু">Start SSD test</button><button class="ghost" id="diskStop" data-bn="থামান">Stop</button>
+      <div class="ssdgo">
+        <div><button id="diskQuick" data-bn="SSD স্পিড চেক">SSD speed check</button>
+          <p class="muted" data-bn="ফ্রি। প্রায় ১ GB-র একটা অস্থায়ী ফাইল লিখে আবার পড়ে মেলায়, তারপর মুছে ফেলে। সাধারণত ১ মিনিটের কম। ৩ GB খালি জায়গা লাগে।">Free. Writes a temporary file of about 1 GB, reads it back, checks it and deletes it. Usually under a minute. Needs 3 GB free.</p></div>
+        <div><button class="ghost" id="diskGo">SSD stress test</button> <span class="probadge">PRO</span>
+          <p class="muted" data-bn="৪ GB পর্যন্ত লিখে দেখে লম্বা কাজে স্পিড পড়ে যায় কিনা। ১–৩ মিনিট। ৫ GB খালি জায়গা লাগে।">Writes up to 4 GB to see whether the speed drops during long work. 1–3 minutes. Needs 5 GB free.</p></div>
+      </div>
+      <button class="ghost" id="diskStop" hidden data-bn="থামান">Stop</button>
       <div class="bars" id="diskBars"></div>
       <div id="diskOut" class="tout"></div>
     </div>
@@ -536,7 +549,7 @@
 <div class="modal" id="finishModal"><div class="box" id="finishBox"></div></div>
 
 <footer>
-  <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD.</a></div>
+  <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD</a></div>
   <div class="tagline">Android Apps · Windows Software · Web Solutions</div>
   <div>🌐 <a href="https://arsolutionbd.com/" target="_blank" rel="noopener"><b>arsolutionbd.com</b></a> · <a href="mailto:anwar.kus@gmail.com">anwar.kus@gmail.com</a></div>
   <div class="muted" data-bn="A&amp;R LapScope A–Z v4.2 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.2 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
@@ -563,7 +576,7 @@ AR.initLang(); AR.applyStatic();
 const {L, esc, arr, num, bnD} = AR;
 const $ = s => document.querySelector(s);
 const SERVER = !!TOKEN && /^https?:/.test(location.protocol);
-AR.updateInit({server:SERVER}); // v4.2: new version? (once a day)
+AR.updateInit({server:SERVER, token:TOKEN}); // v4.2: automatic update notice
 const D = DATA || {};
 $('#langBtn').textContent = AR.BN ? 'English' : 'Bangla'; // English mode is 100% English
 $('#langBtn').onclick = () => AR.setLang(AR.BN ? 'en' : 'bn');
@@ -626,7 +639,7 @@ window.addEventListener('pagehide', () => {
 pill();
 
 /* ---------------- top bar & notices ---------------- */
-const C = AR.ctx(D);
+const C = AR.ctx(D); C.tests = () => ST.tests;
 const S = C.S, CPU = C.CPU, RAM = C.RAM, B = C.B, W = C.W, E = C.E, SEC = C.SEC, CORP = C.CORP, BP = C.BP, CI = C.CI;
 function renderHeader(){
   if (!DATA) return;
@@ -698,7 +711,7 @@ function renderKeySpecs(sc){
   if (dk) {
     const ht = !dk.healthy || dk.errs ? L('Problem found!', 'সমস্যা আছে!') : dk.healthPct != null ? L('Health ', 'হেলথ ') + num(dk.healthPct) + '% · ' + (dk.cls === 'ok' ? L('Healthy', 'ভালো') : L('Worn', 'ক্ষয় হয়েছে')) : L('Healthy', 'ভালো');
     out.push(card('#0d9488', '💾', L('Storage', 'স্টোরেজ'), `<div class="v">${num(dk.sizeGB)} GB ${esc(dk.type)}</div>`
-      + `<div class="s">${dk.mbps ? L('write ', 'লেখার স্পিড ') + num(dk.mbps) + ' MB/s' : L('speed not measured', 'স্পিড মাপা হয়নি')}${dk.count > 1 ? ' · ' + L(`${dk.count} drives, ${dk.totalGB} GB total`, `${bnD(dk.count)}টা ড্রাইভ, মোট ${bnD(dk.totalGB)} GB`) : ''}</div>`
+      + `<div class="s">${dk.mbps ? L('write ', 'লেখা ') + num(dk.mbps) + (dk.rMbps ? L(' · read ', ' · পড়া ') + num(dk.rMbps) : '') + ' MB/s' : `<a href="#secTests" class="goDisk noprint">${L('Check the speed', 'স্পিড চেক করুন')}</a>`}</div>` + (dk.gen ? `<div class="s">${esc(dk.gen)}</div>` : '') + (dk.others.length ? `<div class="s">+ ${dk.others.map(x => esc(x.replace(/^\d+/, m => num(m)))).join(' + ')}</div>` : '')
       + bar(dk.healthPct != null ? dk.healthPct : parts.storage) + tag(dk.cls, ht)));
   }
   // 5 battery: health now (big), then Wh now of Wh when new, cycles and maker
@@ -748,10 +761,13 @@ function renderOverview(){
   $('#ring').innerHTML = ringSvg(sc.overall, color) + `<div class="num"><b>${num(sc.overall)}</b><span>${L('out of 100', '১০০-র মধ্যে')}</span></div>`;
   const nStop = flags.filter(f => f[0] === 'stop').length, nWarn = flags.filter(f => f[0] === 'warn').length, nInfo = flags.filter(f => f[0] === 'info').length;
   const vcls = sc.locked || nStop || sc.grade === 'D' ? 'bad' : nWarn || sc.grade === 'C' ? 'warn' : 'ok';
+  const left = ts.total - ts.run;
   const vtxt = sc.locked || nStop ? L('⛔ Do not buy until the red items are fixed', '⛔ লাল চিহ্নের সমস্যা ঠিক না হলে কিনবেন না')
     : nWarn ? L(`⚠ ${sc.label} — check ${nWarn} thing${nWarn === 1 ? '' : 's'} first`, `⚠ ${sc.label} — আগে ${bnD(nWarn)}টা জিনিস দেখে নিন`)
-    : L(`✔ ${sc.label} — no problems found by the checks`, `✔ ${sc.label} — চেকে কোনো সমস্যা পাওয়া যায়নি`);
-  $('#gradebox').innerHTML = `<div class="verdict ${vcls}">${vtxt} <small>· ${L('Grade', 'গ্রেড')} ${sc.grade}</small></div>`;
+    : left ? L(`✔ ${sc.label} — the scan found no problems`, `✔ ${sc.label} — স্ক্যানে কোনো সমস্যা নেই`)
+    : L(`✔ ${sc.label} — no problems found by the scan and tests`, `✔ ${sc.label} — স্ক্যান আর টেস্টে কোনো সমস্যা পাওয়া যায়নি`);
+  $('#gradebox').innerHTML = `<div class="verdict ${vcls}">${vtxt} <small>· ${L('Grade', 'গ্রেড')} ${sc.grade}</small></div>`
+    + (left ? `<a class="todo noprint" href="#secTests">🧪 ${L(`${left} hands-on test${left === 1 ? '' : 's'} left — start`, `হাতে টেস্ট বাকি ${bnD(left)}টা — শুরু করুন`)}</a>` : '');
   const chip = (c, t) => `<span class="hchip">${c ? `<i style="background:${c}"></i>` : ''}${t}</span>`;
   $('#hChips').innerHTML = [
     sc.locked ? chip('#ef4444', L('Lock found!', 'লক পাওয়া গেছে!')) : C.biosOpen ? chip('#22c55e', L('No locks', 'কোনো লক নেই')) : chip('#94a3b8', L('No lock detected — check BIOS by hand', 'লক পাওয়া যায়নি — BIOS হাতে দেখুন')),
@@ -880,18 +896,21 @@ function renderSummary(){
   C.internalDisks.forEach(x => {
     let cls = 'ok'; const notes = [];
     if (x.health && !/healthy|ok/i.test(x.health)) { cls = 'bad'; notes.push(L('Health: ', 'হেলথ: ') + esc(x.health)); }
-    if (x.wear != null && x.wear !== '') { const w = +x.wear; notes.push(L('Wear: ', 'ক্ষয়: ') + num(w) + '%'); if (w >= 50) cls = 'bad'; else if (w >= 20 && cls === 'ok') cls = 'warn'; }
+    if (!AR.isHdd(x) && x.wear != null && x.wear !== '') { const w = +x.wear; notes.push(L('Wear: ', 'ক্ষয়: ') + num(w) + '%'); if (w >= 50) cls = 'bad'; else if (w >= 20 && cls === 'ok') cls = 'warn'; }
     if (x.powerOnHours) { const h = +x.powerOnHours; notes.push(L(`Powered on: ${h} hours`, `চালু ছিল: ${bnD(h)} ঘণ্টা`)); if (h > 15000 && cls === 'ok') cls = 'warn'; }
-    if (+x.readErr > 0 || +x.writeErr > 0) { cls = 'bad'; notes.push(L('Read/write errors!', 'রিড/রাইট এরর আছে!')); }
+    { const e = AR.diskErrors(x); if (e.unc) { cls = 'bad'; notes.push(L('Read/write errors!', 'রিড/রাইট এরর আছে!')); } else if (e.unk) { if (cls === 'ok') cls = 'warn'; notes.push(L('Read/write errors reported', 'রিড/রাইট এরর জানাচ্ছে')); } }
+    const gt = AR.genText(x); if (gt) notes.unshift(`<b>${esc(gt)}</b>`);
+    if (x === C.mainDisk && x.sys) notes.unshift(L('Windows is on this drive', 'এই ড্রাইভে Windows আছে'));
     const pc = +x.powerCycles || +x.startStop; if (pc > 0) notes.push(L(`switched on ${pc.toLocaleString('en')} times`, `${bnD(pc)} বার চালু`));
     if (/HDD/i.test(x.media)) { if (cls === 'ok') cls = 'warn'; notes.push(L('HDD is slow; an SSD would be much faster', 'HDD ধীর। SSD লাগালে অনেক দ্রুত হবে')); }
     tile(cls, `${L('Storage', 'স্টোরেজ')} (${esc([x.media, x.bus].filter(v => v && !/unspecified/i.test(v)).join(' · ') || '?')})`, `${num(x.sizeGB)} GB`, `${cls === 'ok' ? L('✔ Good · ', '✔ ভালো · ') : ''}${notes.join(' · ')}<br><span class="muted">${esc(x.name)}</span>`);
   });
-  if (D.speed && +D.speed.mbps > 0) {
-    const s = +D.speed.mbps, cls = s < 120 ? 'bad' : s < 350 ? 'warn' : 'ok';
-    const nvme = C.internalDisks.some(x => /nvme/i.test(x.bus));
-    tile(cls, `${L('Drive write speed', 'ড্রাইভে লেখার স্পিড')} (${esc(D.speed.drive)})`, num(s) + ' MB/s',
-      (s < 120 ? L('Very slow (HDD or weak drive)', 'খুব ধীর (HDD বা দুর্বল ড্রাইভ)') : s < 350 ? L('Medium (like a SATA SSD)', 'মাঝারি (SATA SSD-র মতো)') : L('Fast (NVMe SSD)', 'দ্রুত (NVMe SSD)'))
+  const dsp = AR.diskSpeed(C);
+  if (dsp) {
+    const s = dsp.mbps, cls = s < 120 ? 'bad' : s < 350 ? 'warn' : 'ok', nvme = C.mainDisk && /nvme/i.test(C.mainDisk.bus || '');
+    tile(cls, L('Drive write speed', 'ড্রাইভে লেখার স্পিড'), num(s) + ' MB/s',
+      (s < 120 ? L('Very slow (HDD or weak drive)', 'খুব ধীর (HDD বা দুর্বল ড্রাইভ)') : s < 350 ? L('Medium (like a SATA SSD)', 'মাঝারি (SATA SSD-র মতো)') : L('Fast', 'দ্রুত'))
+      + (dsp.rMbps ? ' · ' + L(`read ${dsp.rMbps} MB/s`, `পড়া ${bnD(dsp.rMbps)} MB/s`) : '')
       + (nvme && s < 300 ? '<br><b>' + L('Slow for an NVMe drive', 'NVMe হিসেবে স্পিড কম') + '</b>' : '') + `<br><span class="muted">${L('Approximate, safe write-through test', 'আনুমানিক, সেফ রাইট টেস্ট')}</span>`);
   }
   if (C.gpus.length) {
@@ -1006,7 +1025,7 @@ function renderDetails(){
     ['TPM', na(SEC.tpm)], ['Secure Boot', SEC.secureBoot === true ? L('on', 'চালু') : SEC.secureBoot === false ? L('off', 'বন্ধ') : na()]
   ]));
   det.push(tbl(L('RAM modules', 'র‍্যাম স্টিক'), [[L('Slot', 'স্লট'),'slot'],['GB','gb'],[L('Type', 'ধরন'),'tname'],[L('Speed MHz', 'স্পিড MHz'),'speed'],[L('Max MHz', 'সর্বোচ্চ MHz'),'maxSpeed'],[L('Maker', 'মেকার'),'maker'],[L('Part no.', 'পার্ট নং'),'part'],[L('Serial', 'সিরিয়াল'),'sn']], C.mods.map(m => Object.assign({}, m, {tname: AR.RAMTYPE[+m.type] || AR.RAMTYPE[+m.oldType] || ''}))));
-  det.push(tbl(L('Storage', 'স্টোরেজ'), [[L('Name', 'নাম'),'name'],[L('Type', 'ধরন'),'media'],[L('Bus', 'বাস'),'bus'],['GB','sizeGB'],[L('Health', 'হেলথ'),'health'],[L('Power-on hours', 'চালু ঘণ্টা'),'powerOnHours'],[L('Wear %', 'ক্ষয় %'),'wear'],[L('Temp °C', 'তাপ °C'),'tempC'],[L('Serial', 'সিরিয়াল'),'sn']], arr(D.disks)));
+  det.push(tbl(L('Storage', 'স্টোরেজ'), [[L('Name', 'নাম'),'name'],[L('Type', 'ধরন'),'media'],[L('Bus', 'বাস'),'bus'],[L('Generation', 'জেনারেশন'),'genTxt'],['GB','sizeGB'],[L('Health', 'হেলথ'),'health'],[L('Power-on hours', 'চালু ঘণ্টা'),'powerOnHours'],[L('Wear %', 'ক্ষয় %'),'wear'],[L('Temp °C', 'তাপ °C'),'tempC'],[L('Serial', 'সিরিয়াল'),'sn']], arr(D.disks).map(x => Object.assign({}, x, {genTxt:AR.genText(x), wear:AR.isHdd(x) ? '' : x.wear}))));
   det.push(tbl(L('Partitions', 'পার্টিশন'), [[L('Drive', 'ড্রাইভ'),'drive'],[L('Total GB', 'মোট GB'),'sizeGB'],[L('Free GB', 'ফাঁকা GB'),'freeGB']], arr(D.volumes)));
   det.push(tbl(L('Battery', 'ব্যাটারি'), [[L('Name / part', 'নাম / পার্ট'),'id'],[L('Made by', 'তৈরি করেছে'),'makerName'],[L('Maker code', 'মেকার কোড'),'maker'],[L('Chemistry', 'কেমিস্ট্রি'),'chemistry'],[L('Design mWh', 'ডিজাইন mWh'),'design'],[L('Full charge mWh now', 'এখন ফুল চার্জ mWh'),'full'],[L('Cycles', 'সাইকেল'),'cycles'],[L('Made', 'তৈরির তারিখ'),'manufactured'],[L('Serial', 'সিরিয়াল'),'serial']], arr(B.batteries).map(x => Object.assign({}, x, {makerName: AR.battMaker(x.maker).name || L('unknown', 'অজানা')}))));
   det.push(tbl(L('Display panel', 'ডিসপ্লে প্যানেল'), [[L('Maker code', 'মেকার কোড'),'maker'],[L('Name', 'নাম'),'name'],[L('Product', 'প্রোডাক্ট'),'product'],[L('Size (inch)', 'সাইজ (ইঞ্চি)'),'inches'],[L('Year made', 'তৈরির সাল'),'year'],[L('Week', 'সপ্তাহ'),'week']], arr(D.monitors)));
@@ -1106,7 +1125,8 @@ function batHref(){ return SERVER ? '../Data/Reports/' + encodeURIComponent(D.ba
 /* ---------------- test results ---------------- */
 function renderTests(){
   $('#testRes').innerHTML = `<b>${L('Test results', 'টেস্টের ফলাফল')}</b> <span class="muted">${SERVER ? L('(saved to the pendrive automatically)', '(নিজে থেকে পেনড্রাইভে সেভ হয়)') : L('(saved in this browser)', '(এই ব্রাউজারে সেভ)')}</span><table class="tbl" style="margin-top:6px">` +
-    AR.TEST_KEYS.map(k => { const v = ST.tests[k]; return `<tr><td style="width:34%">${AR.testLabel(k)}</td><td>${v ? esc(L(v.en, v.bn)) : `<span class="muted">${L('— not run yet', '— এখনো চালানো হয়নি')}</span>`}</td></tr>`; }).join('') + '</table>';
+    AR.TEST_KEYS.filter(k => ST.tests[k]).map(k => { const v = ST.tests[k]; return `<tr><td style="width:34%">${AR.testLabel(k)}</td><td>${esc(L(v.en, v.bn))}</td></tr>`; }).join('') + '</table>'
+    + (AR.TEST_KEYS.some(k => !ST.tests[k]) ? `<p class="muted">${L('Not run yet: ', 'এখনো হয়নি: ')}${AR.TEST_KEYS.filter(k => !ST.tests[k]).map(AR.testLabel).join(', ')}</p>` : '');
   const sv = stressInfo();
   document.querySelectorAll('#testBtns button').forEach(b => {
     const v = ST.tests[b.dataset.t], ok = v && typeof v.ok === 'number' ? (b.dataset.t === 'stress' && sv ? sv.score : v.ok) : null;
@@ -1397,7 +1417,8 @@ function renderMemFull(){
 function mainDisk(){ return DATA ? C.mainDisk : null; }
 function renderDiskHist(){
   const x = mainDisk(), rows = x ? AR.diskHistory(x) : [];
-  $('#diskHist').innerHTML = `<b>📜 ${L('Usage history (read from the drive)', 'ব্যবহারের ইতিহাস (ড্রাইভ থেকে পড়া)')}</b>${x ? ` <span class="muted">· ${esc(x.name)}</span>` : ''}`
+  const gt = AR.genText(x);
+  $('#diskHist').innerHTML = (x ? `<div class="ssdhead"><b>${esc(x.name)}</b> <span>${num(x.sizeGB)} GB ${esc(AR.diskType(x))}</span>${gt ? `<small>${esc(gt)}</small>` : ''}</div>` : '') + `<b>${L('Usage history (read from the drive)', 'ব্যবহারের ইতিহাস (ড্রাইভ থেকে পড়া)')}</b>`
     + (rows.length ? `<table class="hist">${rows.map(r => `<tr><td>${r.k}</td><td class="${r.cls === 'ok' ? '' : r.cls}">${r.v}</td></tr>`).join('')}</table>`
       : `<p class="muted">${L('This drive does not report its history to Windows.', 'এই ড্রাইভ Windows-কে ইতিহাস জানায় না।')}</p>`);
   renderDiskRes();
@@ -1420,18 +1441,19 @@ async function diskPost(path, body){
   return r.json();
 }
 $('#diskStop').onclick = async () => { if (SERVER) { try { await diskPost('/api/disktest/stop'); } catch (e) {} } };
-$('#diskGo').onclick = async () => {
-  if (!AR.isPro()) { openPro(); return; }
+$('#diskGo').onclick = () => { if (AR.isPro()) diskRun(4096); else openPro(); };
+$('#diskQuick').onclick = () => diskRun(1024);
+async function diskRun(mb){
   if (!SERVER) { $('#diskOut').textContent = L('Start it from the pendrive (1 - Check Laptop.bat).', 'পেনড্রাইভ থেকে চালু করুন (1 - Check Laptop.bat)।'); return; }
   if (diskTimer) return;
   stressStop(); ramStop();
-  let j = null; try { j = await diskPost('/api/disktest/start', {mb:4096}); } catch (e) {}
+  let j = null; try { j = await diskPost('/api/disktest/start', {mb}); } catch (e) {}
   if (!j || !j.ok) {
-    $('#diskOut').textContent = j && j.error === 'space' ? L('✖ Not enough free space: the test needs at least 5 GB free on drive C:.', '✖ যথেষ্ট খালি জায়গা নেই: টেস্টের জন্য C: ড্রাইভে অন্তত ৫ GB খালি লাগবে।')
+    $('#diskOut').textContent = j && j.error === 'space' ? L(`✖ Not enough free space: this test needs at least ${mb > 1024 ? 5 : 3} GB free on drive C:.`, `✖ যথেষ্ট খালি জায়গা নেই: এই টেস্টের জন্য C: ড্রাইভে অন্তত ${bnD(mb > 1024 ? 5 : 3)} GB খালি লাগবে।`)
       : j && j.error === 'busy' ? L('A test is already running.', 'একটা টেস্ট এখন চলছে।') : L('✖ Could not start. Is the black LapScope window still open?', '✖ শুরু করা যায়নি। কালো LapScope উইন্ডো খোলা আছে তো?');
     return;
   }
-  $('#diskBars').innerHTML = '';
+  $('#diskBars').innerHTML = ''; diskBusy(true);
   diskTimer = setInterval(async () => {
     let x = null; try { x = await diskPost('/api/disktest/status'); } catch (e) {}
     if (!x) return;
@@ -1441,7 +1463,7 @@ $('#diskGo').onclick = async () => {
     const last = arr(x.w).slice(-1)[0];
     $('#diskOut').textContent = ph + (last && x.phase === 'write' ? L(` · now ${last} MB/s`, ` · এখন ${bnD(last)} MB/s`) : '');
     if (x.state !== 'run') {
-      clearInterval(diskTimer); diskTimer = 0;
+      clearInterval(diskTimer); diskTimer = 0; diskBusy(false);
       if (x.state === 'error') { $('#diskOut').textContent = L('✖ The test stopped with an error: ', '✖ টেস্ট এরর দিয়ে থেমে গেছে: ') + (x.err || '?') + L(' (the test file was deleted)', ' (টেস্ট ফাইল মুছে ফেলা হয়েছে)'); return; }
       if (!arr(x.w).length) { $('#diskOut').textContent = L('Stopped.', 'থামানো হলো।'); return; }
       const r = {mb:x.mb, w:arr(x.w), r:arr(x.r), bad:+x.bad || 0, cached:!!x.cached, sec:x.sec, stopped:x.state === 'stopped'};
@@ -1450,7 +1472,9 @@ $('#diskGo').onclick = async () => {
       renderDiskRes();
     }
   }, 1000);
-};
+}
+function diskBusy(on){ $('#diskStop').hidden = !on; $('#diskGo').disabled = $('#diskQuick').disabled = on; }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.goDisk')) document.querySelector('#testBtns [data-t=disk]').click(); });
 
 /* ---------------- v4.1 share (free) ---------------- */
 function shareOpen(){
@@ -1499,7 +1523,7 @@ function proBits(){
   document.body.setAttribute('data-noprint', L('Printing / PDF is a Pro feature of A&R LapScope A–Z — arsolutionbd.com', 'প্রিন্ট / PDF হলো A&R LapScope A–Z-এর Pro ফিচার — arsolutionbd.com'));
   const b10 = document.querySelector('#pStress [data-s="600"]');
   if (b10) b10.textContent = (pro ? '' : '🔒 ') + L('10 minutes', '১০ মিনিট') + (pro ? '' : ' (Pro)');
-  const dg = $('#diskGo'); if (dg) dg.textContent = (pro ? '' : '🔒 ') + L('Start SSD test', 'SSD টেস্ট শুরু') + (pro ? '' : ' (Pro)');
+  const dg = $('#diskGo'); if (dg) dg.textContent = (pro ? '' : '🔒 ') + L('SSD stress test', 'SSD চাপ টেস্ট');
 }
 function proRefresh(){ renderHeader(); renderSummary(); renderDetails(); renderTests(); renderOverview(); proBits(); }
 

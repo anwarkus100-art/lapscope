@@ -1,6 +1,7 @@
 /* ==========================================================================
    A&R LapScope A–Z v4.2 — Laptop & PC Health Check — A to Z — shared logic (used by report.html and compare.html)
-   v4.2: once-a-day check for a new version (AR.updateInit).
+   v4.2: automatic-update notice (AR.updateInit), SSD generation, Windows drive = main drive,
+         corrected drive errors are information only, free SSD speed check.
    v4.1: share (WhatsApp text, app link, offline QR code), RAM quick test + Windows Memory
          Diagnostic result, SSD usage history + SSD stress test.
    v4.0: Pro licence — everything free until 10 Sep 2027, then Pro features need a code
@@ -2450,7 +2451,8 @@ AR.ctx = function (hw) {
   const CI = AR.parseCPU(CPU.name);
   const isLaptop = !!(S.pcSystemType === 2 || arr(S.chassis).some(c => [8,9,10,11,12,14,18,21,30,31,32].includes(+c)) || B.present);
   const internalDisks = arr(D.disks).filter(x => !/^(USB|SD|MMC_USB|File Backed Virtual)$/i.test(x.bus || ''));
-  const mainDisk = internalDisks.slice().sort((a, b) => (+b.sizeGB || 0) - (+a.sizeGB || 0))[0] || null;
+  // v4.2: the drive that holds Windows; older saved files do not say which one, then the largest
+  const mainDisk = internalDisks.find(x => x.sys === true) || internalDisks.slice().sort((a, b) => (+b.sizeGB || 0) - (+a.sizeGB || 0))[0] || null;
   const diskTotal = internalDisks.reduce((a, x) => a + (+x.sizeGB || 0), 0);
   const mainScreen = arr(D.monitors).filter(m => +m.inches > 0).sort((a, b) => a.inches - b.inches)[0] || null;
   const battery = arr(B.batteries)[0] || null;
@@ -2699,16 +2701,53 @@ AR.batteryLine = function (bc) {
 };
 
 /* ---------------- main drive in one line: size, type, health, speed ---------------- */
+AR.isHdd = d => !!d && /hdd/i.test(d.media || '');
+// "Total" counters include errors the drive corrected by itself (normal on many hard disks):
+// only uncorrected ones are damage. unk = the drive does not say which kind they were.
+AR.diskErrors = function (d) {
+  const has = v => v != null && v !== '' && isFinite(+v), total = (+d.readErr || 0) + (+d.writeErr || 0);
+  if (!has(d.readErrUnc) && !has(d.writeErrUnc)) return {unc:0, cor:0, unk:total};
+  const unc = (+d.readErrUnc || 0) + (+d.writeErrUnc || 0);
+  return {unc, cor:Math.max(0, total - unc), unk:0};
+};
+AR.diskHealthy = d => (!d.health || /healthy|ok/i.test(d.health)) && !AR.diskErrors(d).unc;
+// NVMe link: {gen, now, lanes}; null = not an NVMe SSD, or Windows does not report it
+AR.pcie = d => d && d.pcie && +d.pcie.gen >= 1 ? {gen:+d.pcie.gen, now:+d.pcie.now || null, lanes:+d.pcie.lanes || null} : null;
+AR.diskType = function (d) {
+  const all = (d.media || '') + ' ' + (d.bus || '') + ' ' + (d.name || ''), p = AR.pcie(d);
+  if (p) return 'NVMe SSD · Gen ' + p.gen;
+  if (/nvme/i.test((d.bus || '') + ' ' + (d.name || ''))) return 'NVMe SSD';
+  if (/ssd/i.test(all)) return /sata/i.test(d.bus || '') ? 'SATA SSD' : 'SSD';
+  return AR.isHdd(d) ? 'HDD' : L('drive', 'ড্রাইভ');
+};
+// one line about the generation; '' for a hard disk
+AR.genText = function (d) {
+  if (!d || AR.isHdd(d)) return '';
+  const p = AR.pcie(d);
+  if (p) {
+    const ln = p.lanes ? ' x' + p.lanes : '';
+    return p.now && p.now < p.gen
+      ? L(`PCIe Gen ${p.gen}${ln} SSD, running at Gen ${p.now} speed now`, `PCIe Gen ${bnD(p.gen)}${ln} SSD, এখন Gen ${bnD(p.now)} গতিতে চলছে`)
+      : `PCIe Gen ${BN ? bnD(p.gen) : p.gen}${ln}`;
+  }
+  if (/^SATA$/i.test(d.bus || '')) return L('SATA (PCIe Gen 3 / 4 does not apply)', 'SATA (এতে PCIe Gen 3 / 4 হয় না)');
+  if (/nvme|raid/i.test((d.bus || '') + ' ' + (d.name || ''))) return L('PCIe generation: not reported by this laptop', 'PCIe জেনারেশন: এই ল্যাপটপ জানায় না');
+  return '';
+};
+// drive speed: the SSD check in the report; files saved before v4.2 have a scan-time value
+AR.diskSpeed = function (c) {
+  const t = c.tests ? (c.tests() || {}).disk : null, v = t ? AR.diskVerdict(t, AR.isHdd(c.mainDisk)) : null;
+  if (v) return {mbps:v.avg, rMbps:t.cached ? null : v.rAvg, low:v.low};
+  const o = c.D.speed; return o && +o.mbps > 0 ? {mbps:+o.mbps, rMbps:null, low:null} : null;
+};
 AR.diskSpec = function (c) {
   const d = c.mainDisk; if (!d) return null;
-  const ssd = /ssd|nvme/i.test((d.media || '') + ' ' + (d.bus || '') + ' ' + (d.name || '')), nvme = /nvme/i.test((d.bus || '') + ' ' + (d.name || ''));
-  const wear = d.wear != null && d.wear !== '' && +d.wear >= 0 && +d.wear <= 100 ? +d.wear : null;
-  const errs = (+d.readErr || 0) + (+d.writeErr || 0), healthy = !d.health || /healthy|ok/i.test(d.health);
-  const pct = wear != null ? 100 - wear : null;
-  const cls = !healthy || errs > 0 ? 'bad' : (pct != null && pct < 50) ? 'warn' : 'ok';
-  const spd = c.D.speed && +c.D.speed.mbps > 0 ? +c.D.speed.mbps : null;
-  return {sizeGB:+d.sizeGB || 0, type:nvme ? 'NVMe SSD' : ssd ? 'SSD' : (/hdd/i.test(d.media || '') ? 'HDD' : L('drive', 'ড্রাইভ')), healthPct:pct, healthy, errs, cls, mbps:spd,
-          count:c.internalDisks.length, totalGB:c.diskTotal};
+  const hdd = AR.isHdd(d), e = AR.diskErrors(d);
+  const wear = !hdd && d.wear != null && d.wear !== '' && +d.wear >= 0 && +d.wear <= 100 ? +d.wear : null;   // hard disks have no wear figure
+  const healthy = !d.health || /healthy|ok/i.test(d.health), pct = wear != null ? 100 - wear : null;
+  const cls = !healthy || e.unc ? 'bad' : e.unk || (pct != null && pct < 50) ? 'warn' : 'ok', sp = AR.diskSpeed(c);
+  return {sizeGB:+d.sizeGB || 0, type:AR.diskType(d), gen:AR.genText(d), healthPct:pct, healthy, errs:e.unc, cls, mbps:sp ? sp.mbps : null, rMbps:sp ? sp.rMbps : null,
+          count:c.internalDisks.length, totalGB:c.diskTotal, others:c.internalDisks.filter(x => x !== d).map(x => `${x.sizeGB} GB ${AR.diskType(x)}`)};
 };
 
 /* ---------------- key specs that are highlighted on every page ---------------- */
@@ -2841,7 +2880,12 @@ AR.flags = function (c, claimResults, state) {
   arr(claimResults).filter(r => !r.ok).forEach(r => F.push(['stop', L(`<b>${r.label}</b> does not match the seller's claim. Said ${esc(r.said)}, actually ${esc(r.real)}.`, `বিক্রেতার দাবির সাথে <b>${r.label}</b> মেলেনি। বলেছে ${esc(r.said)}, আছে ${esc(r.real)}।`)]));
   if (BP.checked && BP.set) F.push(['stop', L(`<b>A BIOS password is set</b> (${esc(BP.vendor)}${BP.detail ? ': ' + esc(BP.detail) : ''}). Do not buy unless the seller removes it in front of you.`, `<b>BIOS পাসওয়ার্ড সেট করা আছে</b> (${esc(BP.vendor)}${BP.detail ? ': ' + esc(BP.detail) : ''})। বিক্রেতা সামনে বসে সরাতে না পারলে কিনবেন না।`)]);
   if (CORP.autopilotTenant) F.push(['stop', L(`<b>Registered in a company's Autopilot</b> (${esc(CORP.autopilotTenant)}). This lock stays even after a fresh Windows install: setup will ask for the company login. To confirm: reset Windows while connected to the internet. If a company sign-in page appears, do not buy.`, `<b>কোম্পানির Autopilot-এ রেজিস্টার্ড</b> (${esc(CORP.autopilotTenant)})। নতুন Windows দিলেও এই লক যায় না, সেটআপে কোম্পানির লগইন চাইবে। যাচাই করতে: ইন্টারনেট চালু রেখে Windows রিসেট করুন। কোম্পানির সাইন-ইন পেজ এলে কিনবেন না।`)]);
-  c.internalDisks.forEach(x => { if ((x.health && !/healthy|ok/i.test(x.health)) || +x.readErr > 0 || +x.writeErr > 0) F.push(['stop', L(`<b>Storage problem:</b> ${esc(x.name)}. Health ${esc(x.health || '?')}, ${(+x.readErr || 0) + (+x.writeErr || 0)} read/write errors.`, `<b>স্টোরেজ সমস্যা:</b> ${esc(x.name)}। হেলথ ${esc(x.health || '?')}, রিড/রাইট এরর ${bnD((+x.readErr || 0) + (+x.writeErr || 0))}টা।`)]); });
+  c.internalDisks.forEach(x => {
+    const e = AR.diskErrors(x), nm = esc(x.name);
+    if (!AR.diskHealthy(x)) F.push(['stop', L(`<b>Storage problem:</b> ${nm}. Health ${esc(x.health || '?')}, ${e.unc} read/write errors the drive could not correct.`, `<b>স্টোরেজ সমস্যা:</b> ${nm}। হেলথ ${esc(x.health || '?')}, ঠিক করা যায়নি এমন রিড/রাইট এরর ${bnD(e.unc)}টা।`)]);
+    else if (e.unk) F.push(['warn', L(`<b>Drive errors:</b> ${nm} reports ${e.unk} read/write errors, but not whether it corrected them. Run the SSD test below.`, `<b>ড্রাইভে এরর:</b> ${nm} ${bnD(e.unk)}টা রিড/রাইট এরর জানাচ্ছে, তবে সেগুলো ঠিক হয়েছে কিনা জানায়নি। নিচের SSD টেস্ট চালান।`)]);
+    else if (e.cor) F.push(['info', L(`${nm}: the drive corrected ${e.cor} read/write errors by itself. No data was lost.`, `${nm}: ${bnD(e.cor)}টা রিড/রাইট এরর ড্রাইভ নিজেই ঠিক করেছে। কোনো ডেটা নষ্ট হয়নি।`)]);
+  });
   // v4.1: RAM and SSD test results
   const md = D.memdiag, tq = (state && state.tests) || {};
   if (md && md.ok === false) F.push(['stop', L(`<b>RAM errors:</b> Windows Memory Diagnostic found memory errors (${esc(md.date)}). Faulty RAM causes crashes and lost files — replace the RAM stick before buying, or do not buy if it is soldered.`, `<b>র‍্যাম এরর:</b> Windows মেমরি ডায়াগনস্টিক র‍্যামে এরর পেয়েছে (${esc(md.date)})। খারাপ র‍্যামে কম্পিউটার হ্যাং হয়, ফাইল নষ্ট হয় — কেনার আগে র‍্যাম বদলান, বোর্ডে লাগানো হলে কিনবেন না।`)]);
@@ -2859,7 +2903,7 @@ AR.flags = function (c, claimResults, state) {
   if (hw.length) F.push(['warn', L(`Possible hardware fault: ${hw.map(x => esc(x.name)).join(', ')}.`, `হার্ডওয়্যার সমস্যার সম্ভাবনা: ${hw.map(x => esc(x.name)).join(', ')}।`)]);
   if (+E.bsod > 1 || +E.whea > 0) F.push(['warn', L(`${+E.bsod || 0} blue screens and ${+E.whea || 0} hardware errors (WHEA) in the last 90 days. RAM, SSD or motherboard may be faulty.`, `গত ৯০ দিনে ${bnD(+E.bsod || 0)}বার ব্লু-স্ক্রিন আর ${bnD(+E.whea || 0)}টা হার্ডওয়্যার এরর (WHEA) হয়েছে। RAM, SSD বা মাদারবোর্ডে সমস্যা থাকতে পারে।`)]);
   if (W.activated === false && !W.oemKeyInBios) F.push(['warn', L('Windows is not activated and no original licence is stored in the BIOS. A licence may cost extra.', 'Windows অ্যাক্টিভ নয়, আর BIOS-এ কোনো অরিজিনাল লাইসেন্সও নেই। লাইসেন্সের জন্য আলাদা খরচ লাগতে পারে।')]);
-  const spd = D.speed; if (spd && +spd.mbps > 0 && +spd.mbps < 60) F.push(['warn', L(`Very slow drive write speed (${spd.mbps} MB/s). The drive may be weak or failing.`, `ড্রাইভে লেখার স্পিড খুব কম (${bnD(spd.mbps)} MB/s)। ড্রাইভ দুর্বল বা নষ্ট হয়ে আসছে।`)]);
+  const spd = AR.diskSpeed(c); if (spd && +spd.mbps > 0 && +spd.mbps < 60) F.push(['warn', L(`Very slow drive write speed (${spd.mbps} MB/s). The drive may be weak or failing.`, `ড্রাইভে লেখার স্পিড খুব কম (${bnD(spd.mbps)} MB/s)। ড্রাইভ দুর্বল বা নষ্ট হয়ে আসছে।`)]);
   /* ---- blue info: good to know, no score penalty (a fresh Windows install removes these) ---- */
   if (c.biosOpen) F.push(['info', L('<b>BIOS open</b>: no BIOS password is set. OK ✔', '<b>BIOS খোলা</b>: কোনো BIOS পাসওয়ার্ড নেই। ঠিক আছে ✔')]);
   if (c.winUnofficial) F.push(['info', L('<b>Windows: Unofficial</b>', '<b>Windows: আনঅফিশিয়াল</b>')]);
@@ -2926,11 +2970,11 @@ AR.batteryScore = function (c) {
 };
 AR.storageScore = function (c, speed) {
   const d = c.mainDisk; if (!d) return null;
-  if ((d.health && !/healthy|ok/i.test(d.health)) || +d.readErr > 0 || +d.writeErr > 0) return 5;
+  if (!AR.diskHealthy(d)) return 5;
   let base = /nvme/i.test(d.bus) ? 95 : /ssd/i.test(d.media) ? 80 : /hdd/i.test(d.media) ? 35 : 60;
   const s = speed && +speed.mbps;
   if (s) base = (base + (s >= 1500 ? 100 : s >= 800 ? 90 : s >= 350 ? 75 : s >= 120 ? 50 : 25)) / 2;
-  if (d.wear != null && d.wear !== '') base -= (+d.wear) / 2;
+  if (!AR.isHdd(d) && d.wear != null && d.wear !== '') base -= (+d.wear) / 2;
   if (+d.powerOnHours > 15000) base -= 10;
   const gb = c.diskTotal; base += gb < 200 ? -12 : gb < 400 ? -5 : gb >= 900 ? 5 : 0;
   return Math.round(clamp(base, 0, 100));
@@ -2949,7 +2993,7 @@ AR.WEIGHTS = {cpu:30, battery:20, storage:15, ram:15, tests:20};
 AR.CAT_LABEL = k => ({cpu:L('Processor', 'প্রসেসর'), battery:L('Battery', 'ব্যাটারি'), storage:L('Storage', 'স্টোরেজ'), ram:L('RAM', 'র‍্যাম'), tests:L('Tests', 'টেস্ট')})[k];
 AR.scores = function (c, state, flags) {
   const st = state || {};
-  const parts = {cpu:AR.cpuScore(c), battery:AR.batteryScore(c), storage:AR.storageScore(c, c.D.speed), ram:AR.ramScore(c), tests:AR.testsSummary(st.tests, c).score};
+  const parts = {cpu:AR.cpuScore(c), battery:AR.batteryScore(c), storage:AR.storageScore(c, AR.diskSpeed(c)), ram:AR.ramScore(c), tests:AR.testsSummary(st.tests, c).score};
   let wsum = 0, ssum = 0;
   Object.keys(AR.WEIGHTS).forEach(k => { if (parts[k] != null) { wsum += AR.WEIGHTS[k]; ssum += AR.WEIGHTS[k] * parts[k]; } });
   const base = wsum ? ssum / wsum : 0;
@@ -3104,7 +3148,7 @@ AR.openPro = function (o) {
 
 /* one call that does everything for a saved laptop entry */
 AR.analyze = function (hw, state) {
-  const c = AR.ctx(hw);
+  const c = AR.ctx(hw); c.tests = () => (state || {}).tests;
   const claims = AR.checkClaims(c, (state || {}).claims);
   const flags = AR.flags(c, claims, state);
   const sc = AR.scores(c, state, flags);
@@ -3118,9 +3162,11 @@ AR.diskHistory = function (x) {
   if (has(x.powerOnHours)) { const h = +x.powerOnHours; rows.push({k:L('Used for', 'ব্যবহার হয়েছে'), v:L(`${h.toLocaleString('en')} hours (≈ ${Math.round(h / 24)} days on)`, `${bnD(h)} ঘণ্টা (≈ ${bnD(Math.round(h / 24))} দিন চালু)`), cls:h > 20000 ? 'warn' : 'ok'}); }
   const pc = has(x.powerCycles) ? +x.powerCycles : has(x.startStop) ? +x.startStop : null;
   if (pc != null) rows.push({k:L('Switched on', 'চালু করা হয়েছে'), v:L(`${pc.toLocaleString('en')} times`, `${bnD(pc)} বার`), cls:'ok'});
-  if (has(x.wear) && +x.wear >= 0 && +x.wear <= 100) { const w = +x.wear; rows.push({k:L('Life used', 'আয়ু খরচ'), v:L(`${w}% (health ${100 - w}%)`, `${bnD(w)}% (হেলথ ${bnD(100 - w)}%)`), cls:w >= 50 ? 'bad' : w >= 20 ? 'warn' : 'ok'}); }
-  const e1 = (+x.readErr || 0) + (+x.writeErr || 0), e2 = (+x.readErrUnc || 0) + (+x.writeErrUnc || 0), er = Math.max(e1, e2);
-  if (has(x.readErr) || has(x.writeErr) || has(x.readErrUnc) || has(x.writeErrUnc)) rows.push({k:L('Read/write errors', 'রিড/রাইট এরর'), v:er ? num(er) : L('none', 'নেই'), cls:er ? 'bad' : 'ok'});
+  if (!AR.isHdd(x) && has(x.wear) && +x.wear >= 0 && +x.wear <= 100) { const w = +x.wear; rows.push({k:L('Life used', 'আয়ু খরচ'), v:L(`${w}% (health ${100 - w}%)`, `${bnD(w)}% (হেলথ ${bnD(100 - w)}%)`), cls:w >= 50 ? 'bad' : w >= 20 ? 'warn' : 'ok'}); }
+  if (has(x.readErr) || has(x.writeErr) || has(x.readErrUnc) || has(x.writeErrUnc)) {
+    const e = AR.diskErrors(x);
+    rows.push({k:L('Read/write errors', 'রিড/রাইট এরর'), v:e.unc ? L(`${e.unc} not corrected`, `${bnD(e.unc)}টা ঠিক হয়নি`) : e.unk ? num(e.unk) : e.cor ? L(`none (${e.cor} corrected by the drive)`, `নেই (${bnD(e.cor)}টা ড্রাইভ নিজে ঠিক করেছে)`) : L('none', 'নেই'), cls:e.unc ? 'bad' : e.unk ? 'warn' : 'ok'});
+  }
   if (has(x.tempC) && +x.tempC > 0) rows.push({k:L('Temperature', 'তাপমাত্রা'), v:num(x.tempC) + '°C' + (has(x.tempMaxC) && +x.tempMaxC > 0 ? L(` (highest ever ${x.tempMaxC}°C)`, ` (সর্বোচ্চ ${bnD(x.tempMaxC)}°C)`) : ''), cls:+x.tempC >= 70 ? 'warn' : 'ok'});
   return rows;
 };
@@ -3241,47 +3287,35 @@ AR.openShare = function (o) {
   m.classList.add('on');
 };
 
-/* ---------------- v4.2 new-version check ----------------
-   At most one successful check a day per browser, only while the save service runs (never
-   from a saved report copy). It only READS version.json: no laptop data, no cookies, no
-   referrer. No internet = silent, tried again at the next start. Never replaces files. */
-AR.UPDATE_URL = AR.SITE + '/downloads/version.json';
-AR.DOWNLOAD_URL = AR.SITE + '/api/download';
-AR.isVersion = v => typeof v === 'string' && /^\d{1,4}(\.\d{1,4}){1,3}$/.test(v);
-AR.isNewer = function (a, b) {
-  if (!AR.isVersion(a) || !AR.isVersion(b)) return false;
-  const x = a.split('.').map(Number), y = b.split('.').map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
-  return false;
-};
-AR.showUpdate = function (v) {
+/* ---------------- v4.2 automatic-update notice ----------------
+   The work is done by the scanner (checker.ps1, "Automatic update"): the page only asks the
+   local service how far it is. ready = downloaded, installs itself when LapScope closes;
+   notify = could not be installed by itself (e.g. write-protected pendrive) -> button. */
+AR.DOWNLOAD_URL = 'https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip';
+AR.showUpdate = function (u) {
   const main = document.querySelector('main'); if (!main) return;
   let el = document.getElementById('updateBar');
-  if (!AR.isNewer(v, AR.APP_VERSION)) { if (el) el.remove(); return; }
-  if (!el) {
-    el = document.createElement('div'); el.id = 'updateBar'; el.className = 'noprint'; el.setAttribute('role', 'status');
-    el.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid #1d4ed8;border-radius:12px;background:var(--card);color:var(--ink)';
-    main.prepend(el);
-  }
-  el.innerHTML = `<div style="flex:1;min-width:220px"><b>${L(`New version ${v} is out`, `নতুন ভার্সন ${bnD(v)} এসেছে`)}</b><div style="font-size:13px;color:var(--mute)">${L(`You have ${AR.APP_VERSION}. After updating, copy the old "Data" folder into the new "LapScope" folder.`, `আপনার কাছে আছে ${bnD(AR.APP_VERSION)}। আপডেটের পর পুরোনো "Data" ফোল্ডারটা নতুন "LapScope" ফোল্ডারে কপি করুন।`)}</div></div>
-    <a href="${AR.DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:700;text-decoration:none">${L('Download', 'ডাউনলোড করুন')}</a>`;
+  if (!u || !/^\d{1,4}(\.\d{1,4}){1,3}$/.test(u.version || '') || !/^(ready|notify)$/.test(u.state)) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'updateBar'; el.className = 'noprint'; el.setAttribute('role', 'status'); main.prepend(el); }
+  const v = u.version, ready = u.state === 'ready';
+  el.innerHTML = `<div class="ut"><b>${ready ? L(`Version ${v} is downloaded`, `নতুন ভার্সন ${bnD(v)} নামানো হয়েছে`) : L(`New version ${v} is out`, `নতুন ভার্সন ${bnD(v)} এসেছে`)}</b><span>${ready
+    ? L('It installs itself when LapScope closes. Your saved laptops and licence stay as they are.', 'LapScope বন্ধ হলে নিজে থেকেই বসে যাবে। সেভ করা ল্যাপটপ আর লাইসেন্স আগের মতোই থাকবে।')
+    : L('It could not be installed by itself. Download it, then copy the old "Data" folder into the new "LapScope" folder.', 'নিজে থেকে বসানো যায়নি। ডাউনলোড করে পুরোনো "Data" ফোল্ডারটা নতুন "LapScope" ফোল্ডারে কপি করুন।')}</span></div>`
+    + (ready ? '' : `<a href="${AR.DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">${L('Download', 'ডাউনলোড করুন')}</a>`);
 };
-AR.updateInit = async function (o) {
+AR.updateInit = function (o) {
   if (!o || !o.server) return;
-  const KEY = 'arls_update', now = new Date();
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  if (saved && saved.version) AR.showUpdate(saved.version);
-  if (saved && saved.day === day) return;
-  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
-  try {
-    const r = await fetch(AR.UPDATE_URL, {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', signal:ac.signal});
-    const v = r.ok ? await r.json() : null;
-    if (!v || !AR.isVersion(v.version)) return;
-    try { localStorage.setItem(KEY, JSON.stringify({day, version:v.version})); } catch (e) {}
-    AR.showUpdate(v.version);
-  } catch (e) {} finally { clearTimeout(timer); }
+  let run = 0;
+  const ask = async function (n, waits) {
+    if (n !== run) return;
+    let u = null;
+    try { const r = await fetch('/api/update/status', {method:'POST', headers:{'X-AR-Token':o.token}}); u = r.ok ? await r.json() : null; } catch (e) { return; }
+    AR.showUpdate(u);
+    if (u && u.state === 'wait' && waits.length) setTimeout(() => ask(n, waits.slice(1)), waits[0] * 1000);
+  };
+  const start = () => ask(++run, [3, 7, 15, 30, 60, 120]);
+  window.addEventListener('online', start);   // internet came back: the scanner checks within seconds
+  start();
 };
 
 G.AR = AR;
