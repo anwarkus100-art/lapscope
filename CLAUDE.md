@@ -65,6 +65,11 @@ contact with the website is the Pro licence: `activate` (when a code is entered)
 a message, download or run a file. So these users must download v4.2 once by hand; after that updates are automatic.
 They reach the website through links in the app (home, `/lapscope/buy`, `/lapscope/code`): put the "new version" notice there.
 
+**Live state (checked 2026-12-25):** arsolutionbd.com serves v4.2; `/api/download` leads to the ZIP in this repo and
+`version.json` has its SHA-256. The website repo's `main` holds the sales design (`PLAN.md`, "Pro sales").
+**Do not replace `download/LapScope-latest.zip` without updating `version.json` right after:** in between, updates fail the
+SHA-256 check (harmless, tried again later).
+
 **Update:** v4.2+ reads `version.json` once a day while open -> ZIP from this repo -> SHA-256 must match -> installs
 on close or at the next start. No match = download button only. It never touches `Data\`.
 
