@@ -1,0 +1,4 @@
+# Private: checked laptops (serial numbers) and the licence
+Data/
+license.json
+*.zip

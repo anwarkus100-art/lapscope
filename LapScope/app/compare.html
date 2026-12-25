@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<script>try { if (localStorage.getItem('arlc_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
+<title>Comparison — A&amp;R LapScope A–Z · Laptop &amp; PC Health Check</title>
+<!--
+  A&R LapScope A–Z v4.1 (formerly "A&R Laptop Checker") — Laptop & PC Health Check — A to Z — Developed by A&R Solution BD (anwar.kus@gmail.com)
+  v4.1: wording (any laptop or PC), RAM/SSD test rows.
+  v4.0: comparison is a Pro feature after the free period (10 Sep 2027); Pro window; arsolutionbd.com.
+  v3.3: temperature from the CPU zone, stuck-sensor detection, live temperature during the stress test.
+  v3.2: modern design (score hero, 5 key cards, grouped problems, dark mode, phone layout),
+  battery Wh, build year from serial/model/processor, temperature normal range, stress verdict.
+  v3.1: your own name + note per laptop (editable here), highlighted key specs, BIOS open = blue,
+  only BIOS password / Autopilot count as locks, edits merged with the newest saved copy.
+  Comparison of every laptop saved on the pendrive: best pick, score graph
+  (taller = better), category graph, side-by-side table, delete / reset.
+  Reads ../Data/laptops.js (written by checker.ps1). Delete/reset/price edits
+  work when opened through "2 - Compare Laptops.bat" (local save service).
+  SDLC: Research → Plan → Design → Risk analysis → Code → Test → Deliver (see README.txt).
+-->
+<style>
+  /* v3.2 design tokens — same as the report; dark mode via [data-theme=dark] */
+  :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mute:#667085;--line:#e6e9f0;--soft:#f7f8fb;--navy:#0b1730;
+        --ok:#15803d;--okbg:#e8f7ee;--warn:#b45309;--warnbg:#fff4e5;--bad:#b91c1c;--badbg:#fdecec;--acc:#2563eb;--accbg:#eaf1ff;--info:#1d4ed8;--infobg:#e9f0ff;
+        --grid:#e9edf3;--axis:#8a94a6;--s1:#257de0;--hlrow:#fffbea;--hlhead:#fff1b8;--shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.06)}
+  [data-theme=dark]{--bg:#0a1020;--card:#111a2c;--ink:#e7ecf5;--mute:#93a1b8;--line:#1f2b42;--soft:#0f1727;--navy:#050b18;
+        --ok:#4ade80;--okbg:#0f2a1c;--warn:#fbbf24;--warnbg:#2c2110;--bad:#f87171;--badbg:#2e1416;--acc:#5b8cff;--accbg:#16244a;--info:#7aa2ff;--infobg:#14214a;
+        --grid:#1f2b42;--axis:#6b7a94;--hlrow:#1d1a0e;--hlhead:#3a2f0b;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI","Nirmala UI","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  body.bn{font-family:"Nirmala UI","Hind Siliguri","Noto Sans Bengali","Segoe UI",sans-serif}
+  .topbar{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .topbar .in{max-width:1200px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .brandmark{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+  .brandmark .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2f6bff,#12b886);display:grid;place-items:center;font-size:15px}
+  .topbar .title{flex:1;min-width:200px}
+  .topbar .title b{display:block;font-size:16px}
+  .topbar .title span{color:#aab4c8;font-size:12.5px}
+  .tb-btn{background:transparent;border:1px solid #4b5875;color:#fff;margin:0}
+  .tb-btn.danger{border-color:#e5484d;color:#ffb3b3}
+  main{max-width:1200px;margin:0 auto;padding:18px 20px}
+  h2{font-size:18px;margin:28px 0 10px;border-left:4px solid var(--acc);padding-left:10px}
+  h2 .muted{font-weight:400}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .muted{color:var(--mute);font-size:13px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:9px;padding:7px 14px;margin:3px 4px 3px 0}
+  button.ghost{background:#fff;color:var(--acc)}
+  button.danger{background:var(--bad);border-color:var(--bad)}
+  button.small{padding:3px 9px;font-size:12.5px}
+  .badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+  .b-ok{background:var(--okbg);color:var(--ok)} .b-warn{background:var(--warnbg);color:var(--warn)} .b-bad{background:var(--badbg);color:var(--bad)} .b-na{background:#eef0f3;color:#475467} .b-info{background:var(--infobg);color:var(--info)}
+  .brandmark .az{background:#fff;color:var(--navy);border-radius:5px;padding:0 5px;font-size:12px;margin-left:2px}
+  /* key specs highlighted: processor model, RAM GB + MHz, battery % */
+  .kv{display:inline-block;border-radius:7px;padding:1px 8px;margin:1px 2px 1px 0;font-weight:800;font-size:15px;color:var(--ink);background:var(--accbg);border:1px solid #c9d7ff}
+  .kv.ram{background:#f1edff;border-color:#d6ccff}
+  .kv.ok{background:var(--okbg);border-color:#bfe6d3} .kv.warn{background:var(--warnbg);border-color:#f6d3a6} .kv.bad{background:var(--badbg);border-color:#f5c2c5} .kv.na{background:#f2f4f7;border-color:#e4e7ec}
+  table.cmp tr.hl th.rowh{background:#fff1b8;color:#5c4400}
+  table.cmp tr.hl td{background:#fffbea}
+  .colhead .lb{font-weight:800;color:#b4470a;font-size:15px}
+  .colhead .md{font-weight:600;font-size:13px;color:var(--ink)}
+  .colhead .sn{font-size:12.5px;color:var(--mute);font-family:Consolas,"Segoe UI",monospace}
+  .colhead .nt{font-size:12.5px;color:#7a4a0a;background:#fff8ec;border-radius:6px;padding:2px 6px;margin-top:3px;white-space:normal}
+  .best .lb{font-size:22px;font-weight:800;color:#b4470a}
+  .modal label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);margin:8px 0}
+  .modal input,.modal textarea{font:inherit;font-size:14.5px;padding:7px 9px;border:1px solid #cfd4dc;border-radius:8px;color:var(--ink);resize:vertical}
+  .heroes{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+  @media (max-width:820px){.heroes{grid-template-columns:1fr}}
+  .best{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:2px solid #12b886;background:linear-gradient(135deg,#f2fbf8,#fff)}
+  .best .trophy{font-size:40px}
+  .best .name{font-size:21px;font-weight:700}
+  .best ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+  .scorebig{margin-left:auto;text-align:center}
+  .scorebig b{font-size:44px;line-height:1;display:block}
+  .vcard .big{font-size:20px;font-weight:700}
+  .chartwrap{position:relative}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:4px 0 8px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  #tip{position:fixed;pointer-events:none;background:#111a2e;color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:100;max-width:260px;line-height:1.45}
+  .tablewrap{overflow-x:auto}
+  table.cmp{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+  table.cmp th,table.cmp td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;min-width:170px}
+  table.cmp th.rowh{position:sticky;left:0;background:#f9fafb;color:var(--mute);font-weight:600;min-width:150px;z-index:1}
+  table.cmp thead th{background:#fff;border-bottom:2px solid var(--line)}
+  table.cmp td.bestcell{background:var(--okbg)}
+  table.cmp td.bestcell::after{content:" ★";color:var(--ok);font-weight:700}
+  .colhead .rk{font-size:12px;color:var(--mute)}
+  .colhead .nm{font-weight:700;display:flex;align-items:center;gap:6px}
+  .colhead .sw{width:12px;height:12px;border-radius:3px;flex:none}
+  .price input{width:120px;font:inherit;font-size:14px;padding:4px 8px;border:1px solid #cfd4dc;border-radius:8px}
+  .empty{text-align:center;padding:40px 20px}
+  .empty .ico{font-size:46px}
+  details.how{margin-top:10px} details.how summary{cursor:pointer;color:var(--acc);font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:16px;max-width:480px;width:100%;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal h3{margin:0 0 8px}
+  footer{color:var(--mute);font-size:13px;text-align:center;padding:26px 10px 34px;border-top:1px solid var(--line);margin-top:30px;background:#fff}
+  footer .dev{font-size:15px;color:var(--ink)}
+  footer .brand{color:#ea580c;font-weight:800;font-size:17px;text-decoration:none}
+  footer .brand .amp{color:#000}
+  footer .brand:hover{text-decoration:underline}
+  footer .tagline{font-size:13px;color:#475467;letter-spacing:.3px;margin:1px 0 6px}
+  footer a{color:var(--mute)}
+  /* ---------- v3.2 modern layer ---------- */
+  body{font-family:"Segoe UI Variable","Segoe UI","Nirmala UI","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .card{border-radius:18px;box-shadow:var(--shadow)}
+  h2{border-left:0;padding-left:0;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";flex:none;width:6px;height:20px;border-radius:3px;background:var(--acc)}
+  .tb-btn{border-color:#334262;border-radius:10px}
+  .best{border:2px solid #10b981;background:linear-gradient(135deg,color-mix(in srgb,#10b981 10%,var(--card)),var(--card))}
+  table.cmp tr.hl th.rowh{background:var(--hlhead);color:var(--ink)}
+  table.cmp tr.hl td{background:var(--hlrow)}
+  table.cmp tr.mark th.rowh{background:color-mix(in srgb,#fb923c 18%,var(--card));color:var(--ink);box-shadow:inset 4px 0 0 #ea580c}
+  table.cmp tr.mark th.rowh::after{content:"★";color:#ea580c;margin-left:6px}
+  table.cmp tr.mark td{background:color-mix(in srgb,#fb923c 7%,var(--card))}
+  .kv{border-color:color-mix(in srgb,var(--acc) 30%,transparent)} .kv.ram{background:color-mix(in srgb,#7c3aed 12%,var(--card));border-color:color-mix(in srgb,#7c3aed 30%,transparent)}
+  .kv.disk{background:color-mix(in srgb,#0d9488 12%,var(--card));border-color:color-mix(in srgb,#0d9488 30%,transparent)}
+  .kv.ok{border-color:color-mix(in srgb,var(--ok) 35%,transparent)} .kv.warn{border-color:color-mix(in srgb,var(--warn) 35%,transparent)} .kv.bad{border-color:color-mix(in srgb,var(--bad) 35%,transparent)} .kv.na{background:var(--soft);border-color:var(--line)}
+  .tb-btn.danger{background:transparent}
+  .kv .wh{font-weight:600;font-size:13px;color:var(--mute)}
+  .ok-t{color:var(--ok)} .warn-t{color:var(--warn)} .bad-t{color:var(--bad)}
+  [data-theme=dark] table.cmp th.rowh{background:var(--soft)} [data-theme=dark] table.cmp thead th{background:var(--card)}
+  [data-theme=dark] .modal .box,[data-theme=dark] footer{background:var(--card)} [data-theme=dark] footer .brand .amp{color:#fff} [data-theme=dark] footer .tagline{color:var(--mute)}
+  [data-theme=dark] button.ghost{background:var(--card)} [data-theme=dark] .b-na{background:var(--soft);color:var(--mute)}
+  [data-theme=dark] .colhead .nt{background:#2a1f10;color:#fdba74} [data-theme=dark] .colhead .lb,[data-theme=dark] .best .lb{color:#fb923c}
+  [data-theme=dark] input,[data-theme=dark] textarea{background:var(--soft);color:var(--ink);border-color:var(--line)}
+  @media (max-width:640px){.topbar .title,#btnPrint{display:none} .brandmark .txt{display:none} .brandmark{margin-right:auto} .topbar .in{flex-wrap:nowrap;gap:8px;padding:8px 12px} .tb-btn{padding:6px 9px;font-size:13px;white-space:nowrap} #btnReset{font-size:0} #btnReset::before{content:"🗑";font-size:14px}}
+  /* v4.0 Pro */
+  .prolock{margin-top:6px;padding:14px 16px;border-radius:14px;border:1px dashed #f59e0b;background:var(--warnbg);font-size:14.5px}
+  .prolock button{margin-top:10px}
+  #proBtn.on{background:linear-gradient(90deg,#f59e0b,#ea580c);border-color:#ea580c;color:#fff}
+  .pstat{padding:10px 12px;border-radius:12px;margin:8px 0;font-size:14px} .pstat span{font-size:13px;opacity:.85}
+  .pstat.ok{background:var(--okbg);color:var(--ok)} .pstat.warn{background:var(--warnbg);color:var(--warn)} .pstat.bad{background:var(--badbg);color:var(--bad)} .pstat.info{background:var(--infobg);color:var(--info)}
+  .plist{margin:8px 0;padding-left:18px;font-size:14px} .plist li{margin:3px 0}
+  .plabel{font-weight:700;font-size:13.5px;display:block;margin-top:10px}
+  .prow{display:flex;gap:8px;margin:6px 0} .prow input{flex:1;font-size:18px;letter-spacing:2px;font-family:Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:10px;text-transform:uppercase}
+  .plinks{font-size:13.5px}
+  .lockList{margin-top:12px} .lockList div{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  @media print{body.nopro main,body.nopro footer,body.nopro .topbar{display:none!important} body.nopro::before{content:attr(data-noprint);display:block;padding:40px;font-size:18px}}
+  @media print{[data-theme=dark]{--bg:#fff;--card:#fff;--ink:#101828;--mute:#667085;--line:#e6e9f0;--soft:#f7f8fb;--ok:#15803d;--okbg:#e8f7ee;--warn:#b45309;--warnbg:#fff4e5;--bad:#b91c1c;--badbg:#fdecec;--acc:#2563eb;--accbg:#eaf1ff;--info:#1d4ed8;--infobg:#e9f0ff;--grid:#e9edf3;--hlrow:#fffbea;--hlhead:#fff1b8;color-scheme:light}
+    [data-theme=dark] footer .brand .amp{color:#000} .topbar{background:#fff;color:#000;box-shadow:none} .topbar .title span{color:#475467}}
+  @media print{.noprint,.tb-btn{display:none!important} .topbar{position:static} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="in">
+    <div class="brandmark"><span class="logo">📊</span><span>A&amp;R <span class="txt">LapScope</span> <span class="az">A–Z</span></span></div>
+    <div class="title"><b data-bn="ল্যাপটপ ও পিসির তুলনা">Laptop &amp; PC comparison</b><span id="sub"></span></div>
+    <button class="tb-btn noprint" id="btnPrint" data-bn="🖨️ প্রিন্ট / PDF">🖨️ Print / PDF</button>
+    <button class="tb-btn danger noprint" id="btnReset" data-bn="🗑 সব মুছুন (রিসেট)">🗑 Reset all</button>
+    <button class="tb-btn noprint proOpen" id="proBtn" title="A&amp;R LapScope Pro">⭐ Pro</button>
+    <button class="tb-btn noprint" id="langBtn" title="Change language" data-bn-title="ভাষা বদলান">Bangla</button>
+    <button class="tb-btn noprint" id="themeBtn" title="Dark / light mode" data-bn-title="ডার্ক / লাইট মোড">🌙</button>
+  </div>
+</div>
+<main>
+  <div id="notices"></div>
+  <div id="content"></div>
+</main>
+<div id="tip"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<footer>
+  <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD.</a></div>
+  <div class="tagline">Android Apps · Windows Software · Web Solutions</div>
+  <div>🌐 <a href="https://arsolutionbd.com/" target="_blank" rel="noopener"><b>arsolutionbd.com</b></a> · <a href="mailto:anwar.kus@gmail.com">anwar.kus@gmail.com</a></div>
+  <div class="muted" data-bn="A&amp;R LapScope A–Z v4.1 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.1 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
+</footer>
+
+<script src="core.js"></script>
+<script src="../Data/laptops.js" onerror="window.AR_LAPTOPS_MISSING = true"></script>
+<script>
+const TOKEN = /*__TOKEN__*/'';
+const DEVICE = /*__DEVICE__*/'';
+const TODAY = /*__TODAY__*/'';
+const LIC = /*__LIC__*/null;
+const LICLOCK = /*__LICLOCK__*/false;
+</script>
+<script>
+(function(){
+'use strict';
+AR.initLang(); AR.applyStatic();
+const {L, esc, arr, num, bnD} = AR;
+const $ = s => document.querySelector(s);
+const SERVER = !!TOKEN && /^https?:/.test(location.protocol);
+$('#langBtn').textContent = AR.BN ? 'English' : 'Bangla'; // English mode is 100% English
+$('#langBtn').onclick = () => AR.setLang(AR.BN ? 'en' : 'bn');
+/* dark / light mode (remembered in this browser) */
+const themeBtn = $('#themeBtn');
+const themeIcon = () => { themeBtn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙'; };
+themeBtn.onclick = () => {
+  const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('arlc_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  themeIcon(); if (typeof render === 'function' && ITEMS.length) render();
+};
+themeIcon();
+if (!SERVER) $('#btnReset').style.display = 'none';
+
+/* categorical palette (fixed order, follows the laptop, never its rank) */
+const PAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+
+let RAW = arr(window.AR_LAPTOPS);
+let ITEMS = [];
+function build(){
+  ITEMS = RAW.map((e, i) => {
+    const an = AR.analyze(e.hw, e.state);
+    const st = e.state || {}, name = AR.friendlyName(an.c), label = AR.labelOf(st);
+    return Object.assign({id:e.id, hw:e.hw, state:st, color:PAL[i % PAL.length], order:i, name, label, note:AR.noteOf(st), disp:label || name, ks:AR.keySpecs(an.c), bc:AR.batteryCheck(an.c), serial:(an.c.S.serial || '').trim()}, an);
+  });
+  ITEMS.sort((a, b) => (b.sc.overall - a.sc.overall) || (a.order - b.order));
+  ITEMS.forEach((it, i) => it.rank = i + 1);
+}
+
+/* ---------------- notices ---------------- */
+function notices(){
+  const n = [];
+  if (!SERVER) n.push(`<div class="card noprint" style="background:var(--infobg)">ℹ️ ${L('Read-only view. To delete laptops, edit prices or reset, open <b>2 - Compare Laptops.bat</b> on the pendrive.', 'শুধু দেখার জন্য খোলা। ল্যাপটপ মুছতে, দাম বদলাতে বা রিসেট করতে পেনড্রাইভের <b>2 - Compare Laptops.bat</b> খুলুন।')}</div>`);
+  if (window.AR_LAPTOPS_MISSING) n.push(`<div class="card" style="background:var(--warnbg);margin-top:8px">⚠️ ${L('No saved data found on this pendrive yet (Data\\laptops.js).', 'এই পেনড্রাইভে এখনো কোনো সেভ করা ডেটা নেই (Data\\laptops.js)।')}</div>`);
+  $('#notices').innerHTML = n.join('');
+}
+
+/* ---------------- tooltip ---------------- */
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.display = 'block'; const x = Math.min(window.innerWidth - tip.offsetWidth - 10, e.clientX + 14), y = Math.min(window.innerHeight - tip.offsetHeight - 10, e.clientY + 14); tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip(){ tip.style.display = 'none'; }
+function tipFor(it){
+  const p = it.sc.parts;
+  return `<b>#${num(it.rank)} ${esc(it.disp)}</b>${it.label ? '<br>' + esc(it.name) : ''}<br>${esc(it.serial || '')}<br>${L('Score', 'স্কোর')}: <b>${num(it.sc.overall)}</b> · ${L('Grade', 'গ্রেড')} ${it.sc.grade}${it.sc.locked ? ' · ⛔' : ''}<br>` +
+    Object.keys(AR.WEIGHTS).map(k => `${AR.CAT_LABEL(k)}: ${p[k] == null ? '—' : num(p[k])}`).join(' · ') +
+    (it.sc.price ? `<br>${L('Price', 'দাম')}: ${AR.tk(it.sc.price)}` : '');
+}
+function barPath(x, y, w, h, r){ r = Math.min(r, w / 2, h); if (h <= 0) return ''; return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+function wrapName(s, max){ if (s.length <= max) return [s, '']; const cut = s.lastIndexOf(' ', max); const a = cut > 4 ? s.slice(0, cut) : s.slice(0, max); let b = s.slice(a.length).trim(); if (b.length > max) b = b.slice(0, max - 1) + '…'; return [a, b]; }
+
+/* ---------------- chart 1: overall score (taller = better) ---------------- */
+function overallChart(el){
+  const W = Math.max(320, el.clientWidth), n = ITEMS.length;
+  const m = {l:34, r:10, t:54, b:74}, H = 380, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const slot = pw / n, bw = Math.min(110, slot * 0.62), y = v => m.t + ph - v / 100 * ph;
+  const maxChars = Math.max(8, Math.floor(slot / 7.2));
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L('Overall score per laptop', 'প্রতিটা ল্যাপটপের মোট স্কোর'))}">`;
+  [0, 25, 50, 75, 100].forEach(v => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--axis)">${num(v)}</text>`; });
+  [[80, 'A'], [65, 'B'], [50, 'C']].forEach(([v, g]) => { s += `<text x="${W - m.r}" y="${y(v) - 3}" text-anchor="end" font-size="10" fill="var(--axis)">${g} ≥ ${num(v)}</text>`; });
+  ITEMS.forEach((it, i) => {
+    const cx = m.l + slot * i + slot / 2, x = cx - bw / 2, v = it.sc.overall, top = y(v), locked = it.sc.locked;
+    const fill = locked ? 'var(--bad)' : 'var(--s1)';
+    s += `<g class="bar" data-i="${i}" style="cursor:pointer">`;
+    s += `<rect x="${cx - slot / 2}" y="${m.t}" width="${slot}" height="${ph + m.b}" fill="transparent"/>`;
+    s += `<path d="${barPath(x, top, bw, m.t + ph - top, 4)}" fill="${fill}"/>`;
+    s += `<text x="${cx}" y="${top - 8}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${num(v)} <tspan font-size="12" font-weight="600" fill="var(--mute)">${it.sc.grade}</tspan></text>`;
+    if (i === 0 && !locked && ITEMS.length > 1) s += `<text x="${cx}" y="${top - 28}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">🏆 ${esc(L('Best', 'সেরা'))}</text>`;
+    if (locked) s += `<text x="${cx}" y="${top - 28}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bad)">⛔ ${esc(L('Locked', 'লক'))}</text>`;
+    const [a, b] = wrapName(`#${it.rank} ${it.disp}`, maxChars);
+    s += `<text x="${cx}" y="${m.t + ph + 18}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(a)}</text>`;
+    if (b) s += `<text x="${cx}" y="${m.t + ph + 33}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(b)}</text>`;
+    s += `<text x="${cx}" y="${m.t + ph + (b ? 49 : 34)}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(it.serial ? it.serial : '')}</text>`;
+    s += `<rect x="${cx - 6}" y="${m.t + ph + (b ? 57 : 42)}" width="12" height="4" rx="2" fill="${it.color}"/>`;
+    s += `</g>`;
+  });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ph}" y2="${m.t + ph}" stroke="var(--axis)" stroke-width="1"/></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll('.bar').forEach(g => { const it = ITEMS[+g.dataset.i]; g.addEventListener('mousemove', e => showTip(e, tipFor(it))); g.addEventListener('mouseleave', hideTip); });
+}
+
+/* ---------------- chart 2: score by category (grouped bars) ---------------- */
+function categoryChart(el, legendEl){
+  const cats = Object.keys(AR.WEIGHTS), byOrder = ITEMS.slice().sort((a, b) => a.order - b.order), n = byOrder.length;
+  legendEl.innerHTML = byOrder.map(it => `<span><i style="background:${it.color}"></i>#${num(it.rank)} ${esc(it.disp)}${it.label ? ' <span class="muted">(' + esc(it.name) + ')</span>' : ''}</span>`).join('');
+  const W = Math.max(320, el.clientWidth), m = {l:34, r:10, t:14, b:34}, H = 300, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const gw = pw / cats.length, inner = gw * 0.78, gap = 2, bw = Math.max(4, Math.min(34, (inner - gap * (n - 1)) / n)), y = v => m.t + ph - v / 100 * ph;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L('Score by category', 'বিভাগ অনুযায়ী স্কোর'))}">`;
+  [0, 25, 50, 75, 100].forEach(v => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--axis)">${num(v)}</text>`; });
+  cats.forEach((k, ci) => {
+    const gx = m.l + gw * ci + (gw - (bw * n + gap * (n - 1))) / 2;
+    byOrder.forEach((it, j) => {
+      const v = it.sc.parts[k], x = gx + j * (bw + gap);
+      if (v == null) { s += `<text x="${x + bw / 2}" y="${m.t + ph - 4}" text-anchor="middle" font-size="10" fill="var(--axis)">—</text>`; return; }
+      s += `<path class="cb" data-i="${it.order}" data-k="${k}" d="${barPath(x, y(v), bw, m.t + ph - y(v), 4)}" fill="${it.color}" style="cursor:pointer"/>`;
+    });
+    s += `<text x="${m.l + gw * ci + gw / 2}" y="${H - 12}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(AR.CAT_LABEL(k))} <tspan font-size="10.5" font-weight="400" fill="var(--mute)">${num(AR.WEIGHTS[k])}%</tspan></text>`;
+  });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ph}" y2="${m.t + ph}" stroke="var(--axis)"/></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll('.cb').forEach(p => { const it = byOrder.find(x => x.order === +p.dataset.i); p.addEventListener('mousemove', e => showTip(e, `<b>#${num(it.rank)} ${esc(it.disp)}</b><br>${AR.CAT_LABEL(p.dataset.k)}: <b>${num(it.sc.parts[p.dataset.k])}</b> / ${num(100)}`)); p.addEventListener('mouseleave', hideTip); });
+}
+
+/* ---------------- highlighted key specs: processor model, RAM GB + MHz, battery % ---------------- */
+const cpuChip = it => it.ks.cpu ? `<span class="kv">${esc(it.ks.cpu)}</span>` : '—';
+const ramChips = it => it.ks.ramGB ? `<span class="kv ram">${num(it.ks.ramGB)} GB</span>${it.ks.ramMHz ? `<span class="kv ram">${num(it.ks.ramMHz)} MHz</span>` : ''}` : '—';
+// v3.2: battery = health now + "44/51 Wh" (now / when new)
+const battChip = it => it.ks.batt != null ? `<span class="kv ${it.ks.battCls}">🔋 ${num(it.ks.batt)}%${it.ks.wh && it.ks.wh.full ? ` <span class="wh">· ${num(it.ks.wh.full)}/${num(it.ks.wh.design)} Wh</span>` : ''}</span>` : it.ks.noBattery ? `<span class="kv bad">${L('No battery', 'ব্যাটারি নেই')}</span>` : '';
+const diskChip = it => it.ks.disk ? `<span class="kv disk">💾 ${num(it.ks.disk.sizeGB)} GB ${esc(it.ks.disk.type)}</span>` : '';
+const keyChips = it => [cpuChip(it), ramChips(it), diskChip(it), battChip(it)].filter(x => x && x !== '—').join(' ');
+const stressOf = it => AR.stressInfo((it.state && it.state.tests || {}).stress, it.c);
+
+/* ---------------- best pick & best value ---------------- */
+function bestReasons(it){
+  const r = [], others = ITEMS.filter(x => x !== it);
+  const best = (k, txt) => { const v = it.sc.parts[k]; if (v != null && others.every(o => o.sc.parts[k] == null || o.sc.parts[k] <= v)) r.push(txt); };
+  best('cpu', L(`Fastest processor: ${it.c.CI.tier || ''} ${it.c.CI.genLabel || ''}`, `সবচেয়ে ভালো প্রসেসর: ${it.c.CI.tier || ''} ${it.c.CI.genLabel || ''}`));
+  best('battery', L(`Best battery: ${it.ks.batt}% health`, `সেরা ব্যাটারি: ${bnD(it.ks.batt)}% হেলথ`));
+  best('storage', L('Best storage (health and speed)', 'সেরা স্টোরেজ (হেলথ আর স্পিড)'));
+  best('ram', L(`Most/best RAM: ${it.c.ramGB} GB ${it.c.ramType}${it.c.ramMHz ? ' @ ' + it.c.ramMHz + ' MHz' : ''}`, `সবচেয়ে ভালো র‍্যাম: ${bnD(it.c.ramGB)} GB ${it.c.ramType}${it.c.ramMHz ? ' @ ' + bnD(it.c.ramMHz) + ' MHz' : ''}`));
+  best('tests', L('Passed the most tests', 'সবচেয়ে বেশি টেস্ট পাস'));
+  if (!it.sc.nStop && !it.sc.nWarnAll) r.push(L('No warning signs', 'কোনো সতর্ক সংকেত নেই'));
+  else if (it.sc.nWarnAll && !it.sc.nStop) r.push(L(`${it.sc.nWarnAll} minor warning(s) — check the report`, `${bnD(it.sc.nWarnAll)}টা ছোট সতর্কতা — রিপোর্ট দেখুন`));
+  return r.slice(0, 5);
+}
+function heroes(){
+  const ok = ITEMS.filter(it => !it.sc.locked);
+  const best = ok[0];
+  let h = '<div class="heroes">';
+  if (best && ITEMS.length > 1) {
+    h += `<div class="card best"><div class="trophy">🏆</div><div><div class="muted">${L('Best pick among', 'সবচেয়ে ভালো, মোট')} ${num(ITEMS.length)} ${L('laptops', 'টা ল্যাপটপের মধ্যে')}</div>
+      ${best.label ? `<div class="lb">${esc(best.label)}</div>` : ''}<div class="name">${esc(best.name)}</div><div class="muted">${L('Serial / ID', 'সিরিয়াল / আইডি')}: ${esc(best.serial || best.id)}</div>
+      <div style="margin-top:6px">${keyChips(best)}</div>
+      <ul>${bestReasons(best).map(t => `<li>${t}</li>`).join('')}</ul></div>
+      <div class="scorebig"><b style="color:var(--ok)">${num(best.sc.overall)}</b><span class="muted">/ ${num(100)} · ${L('Grade', 'গ্রেড')} ${best.sc.grade}</span></div></div>`;
+  } else if (best) {
+    h += `<div class="card"><b>${esc(best.disp)}</b>${best.label ? ' · ' + esc(best.name) : ''} · ${L('Score', 'স্কোর')} ${num(best.sc.overall)} (${best.sc.grade})<p class="muted">${L('Check more laptops with "1 - Check Laptop.bat" to compare them here.', 'আরও ল্যাপটপ "1 - Check Laptop.bat" দিয়ে চেক করুন, এখানে তুলনা দেখাবে।')}</p></div>`;
+  } else {
+    h += `<div class="card" style="border:2px solid var(--bad)">⛔ ${L('Every saved laptop has a lock or serious problem. None is recommended.', 'সেভ করা সব ল্যাপটপেই লক বা বড় সমস্যা আছে। কোনোটাই নেওয়ার মতো নয়।')}</div>`;
+  }
+  const priced = ok.filter(it => it.sc.value != null && it.sc.overall >= 50).sort((a, b) => b.sc.value - a.sc.value);
+  if (priced.length) {
+    const v = priced[0];
+    h += `<div class="card vcard"><div class="muted">💰 ${L('Best value for money', 'দামের তুলনায় সেরা')}</div><div class="big">${esc(v.disp)}</div>${v.label ? `<div class="muted">${esc(v.name)}</div>` : ''}
+      <div>${num(v.sc.value)} ${L('points per 10,000 Tk', 'পয়েন্ট / ১০,০০০ টাকা')}</div><div class="muted">${L('Price', 'দাম')}: ${AR.tk(v.sc.price)} · ${L('Score', 'স্কোর')} ${num(v.sc.overall)}</div></div>`;
+  } else {
+    h += `<div class="card vcard"><div class="muted">💰 ${L('Best value for money', 'দামের তুলনায় সেরা')}</div><p class="muted">${L('Enter the asking price of each laptop (in its report or in the table below) to see which one gives the most for the money.', 'প্রতিটা ল্যাপটপের চাওয়া দাম দিন (রিপোর্টে বা নিচের টেবিলে), তাহলে কোনটা দামের তুলনায় সেরা দেখাবে।')}</p></div>`;
+  }
+  return h + '</div>';
+}
+
+/* ---------------- side-by-side table ---------------- */
+function table(){
+  const yesNo = (v, good) => v ? `<span class="badge b-${good ? 'ok' : 'bad'}">${L('Yes', 'হ্যাঁ')}</span>` : `<span class="badge b-${good ? 'bad' : 'ok'}">${L('No', 'না')}</span>`;
+  const rows = [
+    {h:L('Overall score', 'মোট স্কোর'), v:it => `<b>${num(it.sc.overall)}</b> / ${num(100)} · ${it.sc.grade} <span class="muted">${it.sc.label}</span>`, n:it => it.sc.overall},
+    {h:L('Your name / note', 'আপনার দেওয়া নাম / নোট'), v:it => (it.label ? `<b style="color:#b4470a">${esc(it.label)}</b>` : `<span class="muted">—</span>`) + (it.note ? `<br><span class="muted">${esc(it.note)}</span>` : '')},
+    {h:L('Laptop model', 'ল্যাপটপের মডেল'), v:it => esc(it.name)},
+    {h:L('Model / product number', 'মডেল / প্রোডাক্ট নম্বর'), v:it => esc([it.c.S.model, AR.cleanSku(it.c)].filter(x => x && !/^(none|default string)$/i.test(x)).join(' · ') || '—')},
+    {h:L('Serial number', 'সিরিয়াল নম্বর'), v:it => `<b>${esc(it.serial || '—')}</b>`},
+    {h:L('Asking price (Tk)', 'চাওয়া দাম (টাকা)'), v:it => SERVER ? `<span class="price"><input type="number" min="0" step="500" data-price="${esc(it.id)}" value="${it.sc.price || ''}" placeholder="—"></span>` : (it.sc.price ? AR.tk(it.sc.price) : '—')},
+    {h:L('Value (points / 10k Tk)', 'দামের তুলনায় (পয়েন্ট / ১০ হাজার)'), v:it => it.sc.value != null ? num(it.sc.value) : '—', n:it => it.sc.locked ? null : it.sc.value},
+    {hl:1, h:L('Processor model', 'প্রসেসর মডেল'), v:it => `${cpuChip(it)}<br><span class="muted">${esc(it.ks.cpuSub || '')}</span>`},
+    {h:L('Processor score', 'প্রসেসর স্কোর'), v:it => it.sc.parts.cpu == null ? '—' : num(it.sc.parts.cpu), n:it => it.sc.parts.cpu},
+    {hl:1, h:L('RAM (GB · MHz)', 'র‍্যাম (GB · MHz)'), v:it => it.ks.ramGB ? `${ramChips(it)}<br><span class="muted">${esc(it.ks.ramType)}${it.ks.ramMHz ? '' : ' · ' + L('MHz unknown', 'MHz অজানা')}</span>` : '—', n:it => it.c.ramGB ? it.sc.parts.ram : null},
+    {hl:1, h:L('Storage (size · type · health)', 'স্টোরেজ (সাইজ · টাইপ · হেলথ)'), v:it => { const d = it.ks.disk; if (!d) return '—';
+      return `${diskChip(it)}${d.count > 1 ? `<br><span class="muted">${L(`${d.count} drives, ${d.totalGB} GB total`, `${bnD(d.count)}টা ড্রাইভ, মোট ${bnD(d.totalGB)} GB`)}</span>` : ''}<br><span class="badge b-${d.cls}">${!d.healthy || d.errs ? L('Problem found!', 'সমস্যা আছে!') : d.healthPct != null ? L('Health ', 'হেলথ ') + num(d.healthPct) + '%' : L('Healthy', 'ভালো')}</span>`; }, n:it => it.sc.parts.storage},
+    {h:L('Drive speed', 'ড্রাইভ স্পিড'), v:it => it.hw.speed && it.hw.speed.mbps ? num(it.hw.speed.mbps) + ' MB/s' : '—', n:it => it.hw.speed ? +it.hw.speed.mbps : null},
+    {hl:1, h:L('Battery (health · cycles · maker)', 'ব্যাটারি (হেলথ · সাইকেল · মেকার)'), v:it => (battChip(it) || '—') + (it.bc ? `<br><span class="muted">${AR.batteryLine(it.bc)}</span><br><span class="badge b-${it.bc.cls}" title="${esc(it.bc.notes.join(' ').replace(/<[^>]+>/g, ''))}">${it.bc.label}</span>${it.bc.ageTxt ? `<br><span class="muted">${L('laptop age ', 'ল্যাপটপের বয়স ')}${it.bc.ageTxt}</span>` : ''}` : ''), n:it => it.ks.batt},
+    {mark:1, h:L('Temperature (now)', 'তাপমাত্রা (এখন)'), v:it => { const t = AR.thermalCheck(it.c, (it.state && it.state.tests || {}).stress); if (!t) return `<span class="muted">${L('not reported', 'পাওয়া যায়নি')}</span>`;
+      if (t.stuck) return `<span class="muted" style="text-decoration:line-through">${num(t.t)}°C</span> <span class="badge b-na">${L('Sensor stuck — ignore', 'সেন্সর আটকে — উপেক্ষা করুন')}</span>`;
+      const w = t.cls === 'ok' ? L('Normal', 'স্বাভাবিক') : t.cls === 'warn' ? L('Check', 'দেখুন') : L('High', 'বেশি');
+      return t.live ? `<b class="${t.cls}-t">${num(t.live.max)}°C</b> <span class="badge b-${t.cls}">${w}</span><br><span class="muted">${L('max during stress test (normal up to 95°C)', 'স্ট্রেস টেস্টে সর্বোচ্চ (স্বাভাবিক ৯৫°C পর্যন্ত)')}</span>`
+        : `<b class="${t.cls}-t">${num(t.t)}°C</b> <span class="badge b-${t.cls}">${w}</span><br><span class="muted">${L('normal 35–55°C idle', 'স্বাভাবিক ৩৫–৫৫°C (কিছু না চললে)')}</span>`; }},
+    {mark:1, h:L('CPU stress (speed drop)', 'প্রসেসর স্ট্রেস (স্পিড কমা)'), v:it => { const v = stressOf(it); return v ? `<b class="${v.cls}-t">${num(v.drop)}%</b> <span class="badge b-${v.cls}">${v.cls === 'ok' ? L('Normal', 'স্বাভাবিক') : v.cls === 'warn' ? L('Check cooling', 'কুলিং দেখুন') : L('Cooling problem', 'কুলিং সমস্যা')}</span><br><span class="muted">${L(`${v.mins} min test · normal up to ${v.lim.ok}%`, `${bnD(v.mins)} মিনিট · স্বাভাবিক ${bnD(v.lim.ok)}% পর্যন্ত`)}</span>` : `<span class="muted">${L('not run', 'চালানো হয়নি')}</span>`; }, n:it => { const v = stressOf(it); return v ? 100 - v.drop : null; }},
+    {h:L('RAM test', 'র‍্যাম টেস্ট'), v:it => { const t = (it.state && it.state.tests || {}).ram, md = it.c.D.memdiag, out = [];
+        if (t) out.push(+t.errors ? `<span class="badge b-bad">${L('✖ errors', '✖ এরর')}</span>` : `<span class="badge b-ok">${L('✔ no errors', '✔ এরর নেই')}</span> <span class="muted">${num(t.gbps)} GB/s</span>`);
+        if (md) out.push(`<span class="muted">Windows:</span> ` + (md.ok ? `<b class="ok-t">✔</b>` : `<b class="bad-t">✖ ${L('errors', 'এরর')}</b>`));
+        return out.join('<br>') || `<span class="muted">${L('not run', 'চালানো হয়নি')}</span>`; }},
+    {h:L('SSD test (write speed)', 'SSD টেস্ট (লেখার স্পিড)'), v:it => { const t = (it.state && it.state.tests || {}).disk, v = t ? AR.diskVerdict(t, /HDD/i.test((it.c.mainDisk || {}).media || '')) : null;
+        return v ? `<b class="${v.cls}-t">${num(v.avg)} MB/s</b>${v.bad ? ` <span class="badge b-bad">${L('data errors!', 'ডেটা এরর!')}</span>` : ''}<br><span class="muted">${L(`lowest ${v.low} MB/s`, `সর্বনিম্ন ${bnD(v.low)} MB/s`)}</span>` : `<span class="muted">${L('not run', 'চালানো হয়নি')}</span>`; },
+      n:it => { const t = (it.state && it.state.tests || {}).disk, v = t ? AR.diskVerdict(t) : null; return v && !v.bad ? v.avg : null; }},
+    {h:L('Year made (approx.)', 'কত সালে তৈরি (আনুমানিক)'), v:it => { const m = AR.madeYear(it.c); return m.year ? `~${num(m.year)} <span class="muted">(${m.srcTxt})</span>${m.panelOld ? `<br><span class="badge b-info">${L('older / replaced display', 'পুরনো / বদলানো ডিসপ্লে')}</span>` : ''}` : '—'; }},
+    {h:L('Display', 'ডিসপ্লে'), v:it => { const g = it.c.gpus.find(x => x.res && !/^0 x/.test(x.res)); return (it.c.mainScreen ? '≈ ' + num(it.c.mainScreen.inches) + '" ' : '') + (g ? esc(g.res) : '') || '—'; }},
+    {h:L('Graphics', 'গ্রাফিক্স'), v:it => it.c.dedicatedGpu.length ? `<span class="badge b-ok">${esc(it.c.dedicatedGpu[0].name)}</span>` : L('Integrated', 'ইন্টিগ্রেটেড')},
+    {h:L('Windows 11 ready', 'Windows 11 সাপোর্ট'), v:it => it.c.CI.win11 === true ? yesNo(true, true) : it.c.CI.win11 === false ? yesNo(false, true) : '—'},
+    {h:L('Windows activated', 'Windows অ্যাক্টিভ'), v:it => (it.c.W.activated === undefined ? '—' : yesNo(!!it.c.W.activated, true)) + (it.c.winUnofficial ? ` <span class="badge b-info">${L('Unofficial', 'আনঅফিশিয়াল')}</span>` : '')},
+    {h:L('Locks (BIOS / Autopilot)', 'লক (BIOS / Autopilot)'), v:it => (it.c.locked ? `<span class="badge b-bad">⛔ ${L('Locked', 'লক আছে')}</span>` : (it.c.biosOpen ? `<span class="badge b-info">${L('BIOS open ✔', 'BIOS খোলা ✔')}</span>` : `<span class="badge b-na">${L('Check BIOS by hand', 'BIOS হাতে দেখুন')}</span>`))
+      + (it.c.companyTrace ? `<br><span class="muted">${L('office traces (removable)', 'অফিসের চিহ্ন (সরানো যায়)')}</span>` : '')},
+    {h:L('Warning signs', 'সতর্ক সংকেত'), v:it => (it.sc.nStop ? `<span class="badge b-bad">⛔ ${num(it.sc.nStop)}</span> ` : '') + (it.sc.nWarnAll ? `<span class="badge b-warn">⚠ ${num(it.sc.nWarnAll)}</span>` : '') || `<span class="badge b-ok">${L('None', 'নেই')}</span>`},
+    {h:L('Tests passed', 'টেস্ট পাস'), v:it => it.tests.run ? `${num(it.tests.passed)} / ${num(it.tests.run)} <span class="muted">(${L('of', 'মোট')} ${num(it.tests.total)})</span>` : `<span class="muted">${L('not run', 'চালানো হয়নি')}</span>`, n:it => it.tests.score},
+    {h:L('Checked on', 'চেকের সময়'), v:it => esc(it.hw.generated || '')},
+  ];
+  const bestOf = r => { if (!r.n) return null; const vals = ITEMS.map(it => r.n(it)).filter(v => v != null && !isNaN(v)); if (vals.length < 2) return null; const mx = Math.max(...vals); return vals.filter(v => v === mx).length === vals.length ? null : mx; };
+  let h = `<div class="card tablewrap"><table class="cmp"><thead><tr><th class="rowh">${L('Laptop', 'ল্যাপটপ')}</th>`;
+  ITEMS.forEach(it => {
+    const href = SERVER ? '/app/report.html?id=' + encodeURIComponent(it.id) : '../Data/Reports/Report_' + encodeURIComponent(it.id) + '.html';
+    h += `<th><div class="colhead"><div class="rk">#${num(it.rank)}${it.rank === 1 && !it.sc.locked && ITEMS.length > 1 ? ' · 🏆' : ''}</div>
+      <div class="nm"><i class="sw" style="background:${it.color}"></i>${it.label ? `<span class="lb">${esc(it.label)}</span>` : esc(it.name)}</div>
+      ${it.label ? `<div class="md">${esc(it.name)}</div>` : ''}<div class="sn">${L('ID', 'আইডি')}: ${esc(it.serial || it.id)}</div>
+      <div class="noprint"><a href="${href}" target="_blank">${L('Open report', 'রিপোর্ট খুলুন')}</a>${SERVER ? ` · <button class="ghost small" data-edit="${esc(it.id)}">✏️ ${L('Name', 'নাম')}</button><button class="ghost small" data-del="${esc(it.id)}">🗑 ${L('Delete', 'মুছুন')}</button>` : ''}</div></div></th>`;
+  });
+  h += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    const mx = bestOf(r);
+    h += `<tr class="${r.hl ? 'hl' : r.mark ? 'mark' : ''}"><th class="rowh">${r.h}</th>` + ITEMS.map(it => { const n = r.n ? r.n(it) : null; return `<td class="${mx != null && n === mx ? 'bestcell' : ''}">${r.v(it)}</td>`; }).join('') + '</tr>';
+  });
+  h += `</tbody></table></div><p class="muted">★ ${L('= best in that row.', '= ওই সারিতে সবচেয়ে ভালো।')}</p>`;
+  return h;
+}
+
+/* ---------------- page ---------------- */
+function render(){
+  build(); notices(); proBits();
+  $('#sub').textContent = ITEMS.length ? L(`${ITEMS.length} laptop(s) saved on this pendrive`, `এই পেনড্রাইভে ${bnD(ITEMS.length)}টা ল্যাপটপ সেভ আছে`) : '';
+  if (ITEMS.length && !AR.isPro()) {
+    // v4.0: after the free period the comparison is a Pro feature; each laptop's own report stays free
+    $('#content').innerHTML = `<div class="card">${AR.proLock(L('Side-by-side comparison with graphs', 'গ্রাফসহ পাশাপাশি তুলনা'))}
+      <div class="lockList">${ITEMS.map(it => { const href = SERVER ? '/app/report.html?id=' + encodeURIComponent(it.id) : '../Data/Reports/Report_' + encodeURIComponent(it.id) + '.html';
+        return `<div><b>${esc(it.label || it.name)}</b><span class="muted">${esc(it.label ? it.name : '')}</span><span>${L('Score', 'স্কোর')} ${num(it.sc.overall)}/100</span><a href="${href}" target="_blank">${L('Open report', 'রিপোর্ট খুলুন')}</a></div>`; }).join('')}</div></div>`;
+    return;
+  }
+  if (!ITEMS.length) {
+    $('#content').innerHTML = `<div class="card empty"><div class="ico">💻</div><h3>${L('No laptops saved yet', 'এখনো কোনো ল্যাপটপ সেভ হয়নি')}</h3>
+      <p>${L('Plug the pendrive into each laptop you are considering and run <b>1 - Check Laptop.bat</b>. Every checked laptop appears here automatically, with graphs.', 'যে ল্যাপটপগুলো কিনতে চান, প্রতিটাতে পেনড্রাইভ লাগিয়ে <b>1 - Check Laptop.bat</b> চালান। চেক করা সব ল্যাপটপ গ্রাফসহ এখানে নিজে থেকে চলে আসবে।')}</p></div>`;
+    return;
+  }
+  $('#content').innerHTML = heroes() +
+    `<h2>${L('Overall score', 'মোট স্কোর')} <span class="muted">— ${L('taller bar = better laptop · red = locked, do not buy', 'উঁচু বার = ভালো ল্যাপটপ · লাল = লক, কিনবেন না')}</span></h2>
+     <div class="card chartwrap"><div id="ch1"></div></div>
+     <h2>${L('Score by category', 'বিভাগ অনুযায়ী স্কোর')} <span class="muted">— ${L('where each laptop is strong or weak', 'কোন ল্যাপটপ কোথায় ভালো বা দুর্বল')}</span></h2>
+     <div class="card chartwrap"><div class="legend" id="lg2"></div><div id="ch2"></div></div>
+     <h2>${L('Side-by-side comparison', 'পাশাপাশি তুলনা')}</h2>` + table() +
+    `<details class="how"><summary>${L('How is the score calculated?', 'স্কোর কীভাবে হিসাব হয়?')}</summary><div class="card" style="margin-top:8px;font-size:14px">
+      ${L('Each part is scored 0–100, then combined: processor 30%, battery 20%, storage 15%, RAM 15%, tests 20% (parts not checked are left out). Each red warning (lock, failing drive, seller’s claim mismatch) removes 20 points and each orange warning 4 points. A laptop with a BIOS password or a company Autopilot lock is capped at 20. Office accounts, MDM, BitLocker and unofficial Windows are only shown in blue (a fresh Windows install removes them) and cost no points. Grades: A ≥ 80, B ≥ 65, C ≥ 50, D below 50. Value = score per 10,000 Tk of asking price.',
+         'প্রতিটা অংশকে ০–১০০ নম্বর দেওয়া হয়, তারপর যোগ: প্রসেসর ৩০%, ব্যাটারি ২০%, স্টোরেজ ১৫%, র‍্যাম ১৫%, টেস্ট ২০% (যা চেক হয়নি তা বাদ)। প্রতিটা লাল সতর্কতায় (লক, নষ্ট ড্রাইভ, বিক্রেতার দাবি না মেলা) ২০ নম্বর আর কমলা সতর্কতায় ৪ নম্বর কাটা যায়। BIOS পাসওয়ার্ড বা কোম্পানির Autopilot লক থাকলে সর্বোচ্চ ২০। অফিস অ্যাকাউন্ট, MDM, BitLocker আর আনঅফিশিয়াল Windows শুধু নীল রঙে দেখায় (নতুন Windows দিলে চলে যায়), নম্বর কাটে না। গ্রেড: A ≥ ৮০, B ≥ ৬৫, C ≥ ৫০, D এর নিচে। দামের তুলনা = প্রতি ১০,০০০ টাকায় কত পয়েন্ট।')}</div></details>`;
+  overallChart($('#ch1')); categoryChart($('#ch2'), $('#lg2'));
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => confirmDelete(b.dataset.del));
+  document.querySelectorAll('[data-price]').forEach(inp => inp.addEventListener('change', () => savePatch(inp.dataset.price, st => { st.claims.cPrice = String(inp.value || ''); })));
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editName(b.dataset.edit));
+}
+let rT = 0;
+window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (ITEMS.length) { overallChart($('#ch1')); categoryChart($('#ch2'), $('#lg2')); } }, 150); });
+
+/* ---------------- server actions ---------------- */
+async function api(path){ const r = await fetch(path, {method:'POST', headers:{'X-AR-Token':TOKEN}}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+function modal(html){ $('#modalBox').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function errorBox(){ modal(`<h3>⚠ ${L('Could not reach the save service', 'সেভ সার্ভিসের সাথে যোগাযোগ হয়নি')}</h3><p>${L('The black LapScope window was closed. Run "2 - Compare Laptops.bat" again.', 'কালো LapScope উইন্ডো বন্ধ হয়ে গেছে। আবার "2 - Compare Laptops.bat" চালান।')}</p><button id="mClose">${L('Close', 'বন্ধ')}</button>`); $('#mClose').onclick = closeModal; }
+function confirmDelete(id){
+  const it = ITEMS.find(x => x.id === id);
+  modal(`<h3>🗑 ${L('Delete this laptop?', 'এই ল্যাপটপ মুছবেন?')}</h3><p><b>${esc(it ? it.disp : id)}</b>${it && it.label ? '<br>' + esc(it.name) : ''}<br>${esc(it ? it.serial : '')}</p><p class="muted">${L('Its data, test results and report are removed from the pendrive.', 'এর ডেটা, টেস্টের ফল আর রিপোর্ট পেনড্রাইভ থেকে মুছে যাবে।')}</p>
+    <button class="danger" id="mYes">${L('Delete', 'মুছুন')}</button><button class="ghost" id="mNo">${L('Cancel', 'বাতিল')}</button>`);
+  $('#mNo').onclick = closeModal;
+  $('#mYes').onclick = async () => { try { await api('/api/delete?id=' + encodeURIComponent(id)); location.reload(); } catch (e) { errorBox(); } };
+}
+$('#btnReset').onclick = () => {
+  modal(`<h3>🗑 ${L('Reset — delete ALL saved laptops?', 'রিসেট — সেভ করা সব ল্যাপটপ মুছবেন?')}</h3><p>${L(`All ${ITEMS.length} laptop(s), their test results and reports will be removed from the pendrive. This cannot be undone.`, `${bnD(ITEMS.length)}টা ল্যাপটপ, তাদের টেস্টের ফল আর রিপোর্ট পেনড্রাইভ থেকে মুছে যাবে। আর ফেরত আনা যাবে না।`)}</p>
+    <button class="danger" id="mYes">${L('Yes, delete all', 'হ্যাঁ, সব মুছুন')}</button><button class="ghost" id="mNo">${L('Cancel', 'বাতিল')}</button>`);
+  $('#mNo').onclick = closeModal;
+  $('#mYes').onclick = async () => { try { await api('/api/reset'); location.reload(); } catch (e) { errorBox(); } };
+};
+/* change one or two fields on top of the NEWEST saved copy, so test results saved by an
+   open report page are never overwritten (v3.0 sent its old copy and could lose them) */
+async function savePatch(id, apply){
+  const e = RAW.find(x => x.id === id); if (!e) return;
+  try {
+    let st = null;
+    const g = await fetch('/api/getstate?id=' + encodeURIComponent(id), {method:'POST', headers:{'X-AR-Token':TOKEN}});
+    if (g.ok) st = await g.json();
+    if (!st || typeof st !== 'object' || Array.isArray(st)) st = (e.state && typeof e.state === 'object') ? e.state : {};
+    st.v = 3; st.claims = st.claims || {}; st.checks = Array.isArray(st.checks) ? st.checks : []; st.tests = st.tests || {};
+    apply(st); st.updated = new Date().toISOString();
+    const r = await fetch('/api/state?id=' + encodeURIComponent(id), {method:'POST', headers:{'X-AR-Token':TOKEN, 'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(st)});
+    if (!r.ok) throw new Error();
+    e.state = st;
+    try { localStorage.setItem('arlc3:' + id, JSON.stringify(st)); } catch (x) {}
+    render();
+    return true;
+  } catch (x) { errorBox(); return false; }
+}
+function editName(id){
+  const it = ITEMS.find(x => x.id === id); if (!it) return;
+  modal(`<h3>✏️ ${L('Your name and note for this laptop', 'এই ল্যাপটপের জন্য আপনার নাম ও নোট')}</h3>
+    <p class="muted">${esc(it.name)} · ${L('ID', 'আইডি')}: ${esc(it.serial || it.id)}</p>
+    <label>${L('Name (e.g. Mirpur – Rahim Telecom)', 'নাম (যেমন: মিরপুর – রহিম টেলিকম)')}<input id="mLabel" maxlength="60" value="${esc(it.label)}"></label>
+    <label>${L('Note', 'নোট')}<textarea id="mNote" maxlength="300" rows="3">${esc(it.note)}</textarea></label>
+    <button id="mSave">${L('Save', 'সেভ')}</button><button class="ghost" id="mNo">${L('Cancel', 'বাতিল')}</button>`);
+  $('#mLabel').focus();
+  $('#mNo').onclick = closeModal;
+  $('#mSave').onclick = async () => {
+    const lb = $('#mLabel').value.trim().slice(0, 60), nt = $('#mNote').value.trim().slice(0, 300);
+    closeModal();
+    await savePatch(id, st => { st.label = lb; st.note = nt; });
+  };
+}
+
+/* v4.0 Pro window + gated print */
+function openPro(){ AR.openPro({server:SERVER, token:TOKEN, onChange:render}); }
+document.addEventListener('click', e => { if (e.target.closest('.proOpen')) { e.preventDefault(); openPro(); } });
+$('#btnPrint').onclick = () => { if (AR.isPro()) window.print(); else openPro(); };
+function proBits(){
+  const pro = AR.isPro();
+  $('#proBtn').textContent = AR.PRO.state === 'pro' ? '⭐ Pro ✓' : pro ? '⭐ Pro' : '🔒 Pro';
+  $('#proBtn').classList.toggle('on', AR.PRO.state === 'pro');
+  document.body.classList.toggle('nopro', !pro);
+  document.body.setAttribute('data-noprint', L('Printing / PDF is a Pro feature of A&R LapScope A–Z — arsolutionbd.com', 'প্রিন্ট / PDF হলো A&R LapScope A–Z-এর Pro ফিচার — arsolutionbd.com'));
+}
+AR.proSync(TODAY);
+render();
+AR.licenseInit({today:TODAY, device:DEVICE, lic:LIC, locked:LICLOCK}).then(changed => { if (changed) render(); });
+})();
+</script>
+</body>
+</html>
