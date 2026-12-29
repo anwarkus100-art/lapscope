@@ -75,6 +75,14 @@ SHA-256 check (harmless, tried again later).
 **Update:** v4.2+ reads `version.json` once a day while open -> ZIP from this repo -> SHA-256 must match -> installs
 on close or at the next start. No match = download button only. It never touches `Data\`.
 
+**System safety** (v4.2 code read 2026-12-29, not a new test run):
+- No driver, service, kernel call, registry write, BIOS change or partition/format command. It reads through WMI/CIM,
+  event logs and `powercfg`. Keep it that way in every version.
+- So the code has no direct way to cause a blue screen, but load can expose a weak laptop: CPU stress (no stop on
+  overheating yet, see `NEXT-VERSION.md`), RAM test (max 1 GB, 30 s), SSD test (temporary file, normally 1-4 GB). All start only by button.
+- Nothing starts by itself later: no scheduled task or startup entry. "Finish" or closing the black window ends it; closing
+  only the browser leaves the window open until 6 hours without use.
+
 ## Pro licence: what the website must answer (server not built yet)
 Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","app":"4.2"}`.
 | Address | Reply |
