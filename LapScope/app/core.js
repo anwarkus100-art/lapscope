@@ -1,5 +1,6 @@
 /* ==========================================================================
-   A&R LapScope A–Z v4.2 — Laptop & PC Health Check — A to Z — shared logic (used by report.html and compare.html)
+   A&R LapScope A–Z v4.3 — Laptop & PC Health Check — A to Z — shared logic (used by report.html and compare.html)
+   v4.3: CPU stress test stopped by heat (st.hot), "new or used" seller claim, Windows 10 end-of-support note.
    v4.2: automatic-update notice (AR.updateInit), SSD generation, Windows drive = main drive,
          corrected drive errors are information only, free SSD speed check.
    v4.1: share (WhatsApp text, app link, offline QR code), RAM quick test + Windows Memory
@@ -2600,16 +2601,30 @@ AR.stressLimits = function (durSec, c) {
   const set = durSec <= 90 ? (perf ? [8, 20] : [10, 25]) : durSec <= 300 ? (perf ? [12, 30] : [15, 35]) : (perf ? [15, 35] : [20, 40]);
   return {ok:set[0], warn:set[1], perf};
 };
-AR.stressVerdict = function (drop, durSec, c) {
+/* v4.3: when the test stops by itself. Many Intel laptop processors are built for up to 100–105°C and touch it for a few
+   seconds in turbo, so 100°C counts only after 30 s; 105°C always. Two readings in a row (5 s apart), and never from a
+   sensor that has not moved since before the test. temps = [{t:°C, s:second}], the first one taken before the load. */
+AR.STRESS_STOP = {hot:100, max:105, after:30};
+AR.stressTooHot = function (temps) {
+  const H = AR.STRESS_STOP, v = temps.map(x => x.t);
+  if (v.length < 3 || Math.max(...v) - Math.min(...v) < 1) return false;
+  const last = temps.slice(-2);
+  return last.every(x => x.s > 0 && x.t >= H.max) || last.every(x => x.s >= H.after && x.t >= H.hot);
+};
+// hot = °C at which the test stopped itself: one step worse than the speed drop alone
+AR.stressVerdict = function (drop, durSec, c, hot) {
   const lim = AR.stressLimits(durSec, c), d = Math.max(0, Math.round(+drop || 0));
-  const cls = d <= lim.ok ? 'ok' : d <= lim.warn ? 'warn' : 'bad';
+  let cls = d <= lim.ok ? 'ok' : d <= lim.warn ? 'warn' : 'bad';
+  if (hot) cls = cls === 'ok' ? 'warn' : 'bad';
   const mins = Math.max(1, Math.round(durSec / 60));
-  const label = {ok:L('✅ Normal — cooling is fine', '✅ স্বাভাবিক — কুলিং ঠিক আছে'), warn:L('⚠ Some slowdown — check the cooling', '⚠ কিছুটা ধীর হয়েছে — কুলিং দেখুন'), bad:L('❌ Big slowdown — cooling problem', '❌ অনেক ধীর হয়েছে — কুলিং-এ সমস্যা')}[cls];
+  const label = {ok:L('✅ Normal — cooling is fine', '✅ স্বাভাবিক — কুলিং ঠিক আছে'), warn:L('⚠ Some slowdown — check the cooling', '⚠ কিছুটা ধীর হয়েছে — কুলিং দেখুন'), bad:L('❌ Big slowdown — cooling problem', '❌ অনেক ধীর হয়েছে — কুলিং-এ সমস্যা')}[hot ? '' : cls]
+    || L(`🌡 Stopped at ${hot}°C — check the cooling`, `🌡 ${bnD(hot)}°C-এ থামানো হয়েছে — কুলিং দেখুন`);
   const normal = L(`Normal for ${mins} min: up to ${lim.ok}%`, `${bnD(mins)} মিনিটে স্বাভাবিক: ${bnD(lim.ok)}% পর্যন্ত`);
-  const advice = {ok:L('The processor kept its speed under full load. The fan and thermal paste are working well — fine for long work sessions.', 'পুরো চাপেও প্রসেসর তার স্পিড ধরে রেখেছে। ফ্যান আর থার্মাল পেস্ট ভালো কাজ করছে — লম্বা সময় কাজের জন্য ঠিক আছে।'),
+  const advice = hot ? L('The laptop stayed at the highest temperature its processor allows, so the test stopped by itself. Put it on a hard, flat surface, let it cool for 10 minutes and run the test again. If it stops again: clean the fan and renew the thermal paste, or ask for a lower price.', 'প্রসেসরের সর্বোচ্চ তাপমাত্রায় পৌঁছে সেখানেই থেকে যাচ্ছিল, তাই টেস্ট নিজে থেমেছে। শক্ত সমান জায়গায় রেখে ১০ মিনিট ঠান্ডা হতে দিন, তারপর আবার চালান। আবার থামলে ফ্যান পরিষ্কার আর নতুন থার্মাল পেস্ট লাগবে, নয়তো দাম কমাতে বলুন।')
+    : {ok:L('The processor kept its speed under full load. The fan and thermal paste are working well — fine for long work sessions.', 'পুরো চাপেও প্রসেসর তার স্পিড ধরে রেখেছে। ফ্যান আর থার্মাল পেস্ট ভালো কাজ করছে — লম্বা সময় কাজের জন্য ঠিক আছে।'),
     warn:L(`The processor slowed down because it got hot. On thin laptops a little is normal${lim.perf ? '' : ' (U series)'}, but cleaning the fan and new thermal paste may help. Run the 10-minute test to be sure.`, `গরম হওয়ায় প্রসেসর কিছুটা ধীর হয়েছে। পাতলা ল্যাপটপে অল্প হওয়া স্বাভাবিক, তবে ফ্যান পরিষ্কার আর নতুন থার্মাল পেস্ট দিলে ভালো হতে পারে। নিশ্চিত হতে ১০ মিনিটের টেস্ট চালান।`),
     bad:L('The processor lost a lot of speed — the fan is dirty, the thermal paste is dry or the fan is weak. Ask for servicing or a lower price.', 'প্রসেসর অনেক স্পিড হারিয়েছে — ফ্যানে ধুলো, থার্মাল পেস্ট শুকনো বা ফ্যান দুর্বল। সার্ভিসিং করে দিতে বলুন, নয়তো দাম কমাতে বলুন।')}[cls];
-  return {drop:d, cls, label, normal, advice, lim, score:cls === 'ok' ? 1 : cls === 'warn' ? 0.6 : 0.2,
+  return {drop:d, cls, label, normal, advice, lim, hot:hot || null, score:cls === 'ok' ? 1 : cls === 'warn' ? 0.6 : 0.2,
           scale:L(`${lim.ok}–${lim.warn}%: check cooling · over ${lim.warn}%: cooling problem`, `${bnD(lim.ok)}–${bnD(lim.warn)}%: কুলিং দেখুন · ${bnD(lim.warn)}%-এর বেশি: কুলিং-এ সমস্যা`)};
 };
 
@@ -2620,7 +2635,7 @@ AR.stressInfo = function (s, c) {
   if (drop == null && (m = /drop (\d+)%/.exec(s.en || ''))) drop = +m[1];
   if (dur == null && (m = /(\d+(?:\.\d+)?) min/.exec(s.en || ''))) dur = Math.round(+m[1] * 60);
   if (drop == null || !(dur > 0)) return null;
-  const v = AR.stressVerdict(drop, dur, c);
+  const v = AR.stressVerdict(drop, dur, c, +s.hot || 0);
   v.dur = dur; v.mins = Math.max(1, Math.round(dur / 60)); v.first = s.first || null; v.last = s.last || null;
   return v;
 };
@@ -2727,8 +2742,8 @@ AR.genText = function (d) {
   if (p) {
     const ln = p.lanes ? ' x' + p.lanes : '';
     return p.now && p.now < p.gen
-      ? L(`PCIe Gen ${p.gen}${ln} SSD, running at Gen ${p.now} speed now`, `PCIe Gen ${bnD(p.gen)}${ln} SSD, এখন Gen ${bnD(p.now)} গতিতে চলছে`)
-      : `PCIe Gen ${BN ? bnD(p.gen) : p.gen}${ln}`;
+      ? L(`PCIe Gen ${p.gen}${ln} SSD, running at Gen ${p.now} speed now`, `PCIe Gen ${p.gen}${ln} SSD, এখন Gen ${p.now} গতিতে চলছে`)
+      : `PCIe Gen ${p.gen}${ln}`;
   }
   if (/^SATA$/i.test(d.bus || '')) return L('SATA (PCIe Gen 3 / 4 does not apply)', 'SATA (এতে PCIe Gen 3 / 4 হয় না)');
   if (/nvme|raid/i.test((d.bus || '') + ' ' + (d.name || ''))) return L('PCIe generation: not reported by this laptop', 'PCIe জেনারেশন: এই ল্যাপটপ জানায় না');
@@ -2841,7 +2856,7 @@ AR.BIOS_KEYS = {
 };
 
 /* =====================================================================
-   Seller-claim matcher (claims = {cTier, cGen, cModel, cRam, cDisk, cScreen, cPrice})
+   Seller-claim matcher (claims = {cTier, cGen, cModel, cRam, cDisk, cScreen, cCond, cPrice})
    ===================================================================== */
 AR.checkClaims = function (c, claims) {
   const res = [], cl = claims || {}, CI = c.CI;
@@ -2869,7 +2884,21 @@ AR.checkClaims = function (c, claims) {
     const ok = Math.abs(c.mainScreen.inches - scr) <= 0.7;
     res.push({ok, key:'screen', label:L('Screen', 'স্ক্রিন'), said:num(scr) + '"', real:'≈ ' + num(c.mainScreen.inches) + '"'});
   }
+  if (cl.cCond === 'new' || cl.cCond === 'used') {
+    const u = AR.usage(c), isNew = cl.cCond === 'new';
+    res.push({ok:!(isNew && u.used), na:isNew && u.used == null, key:'cond', label:L('Condition', 'অবস্থা'), said:isNew ? L('new', 'নতুন') : L('used', 'পুরোনো'),
+      real:(u.used ? L('used', 'ব্যবহার করা') : u.used === false ? L('no sign of use', 'ব্যবহারের চিহ্ন নেই') : L('this laptop does not report it', 'এই ল্যাপটপ জানায় না')) + (u.txt ? ': ' + u.txt : ''), why:''});
+  }
   return res;
+};
+/* v4.3: how much has it been used? Drive hours and battery cycles; a new laptop has only a few of each from the factory
+   and first setup. used = true / false / null (nothing reported). A new drive in an old laptop hides the hours, so say what was read. */
+AR.USED_FROM = {hours:100, cycles:20};
+AR.usage = function (c) {
+  const h = c.internalDisks.map(x => x.powerOnHours).filter(v => v != null && v !== '' && +v >= 0).map(Number);
+  const cy = c.battery && +c.battery.cycles > 0 ? +c.battery.cycles : null, hours = h.length ? Math.max(...h) : null;
+  const txt = [hours != null ? L(`drive on for ${hours} hours`, `ড্রাইভ চলেছে ${bnD(hours)} ঘণ্টা`) : '', cy ? L(`battery ${cy} cycles`, `ব্যাটারি ${bnD(cy)} সাইকেল`) : ''].filter(Boolean).join(', ');
+  return {hours, cycles:cy, txt, used:hours == null && cy == null ? null : hours >= AR.USED_FROM.hours || cy >= AR.USED_FROM.cycles};
 };
 
 /* =====================================================================
@@ -2908,6 +2937,9 @@ AR.flags = function (c, claimResults, state) {
   if (c.biosOpen) F.push(['info', L('<b>BIOS open</b>: no BIOS password is set. OK ✔', '<b>BIOS খোলা</b>: কোনো BIOS পাসওয়ার্ড নেই। ঠিক আছে ✔')]);
   if (c.winUnofficial) F.push(['info', L('<b>Windows: Unofficial</b>', '<b>Windows: আনঅফিশিয়াল</b>')]);
   if (W.activated === false && W.oemKeyInBios) F.push(['info', L('Windows is not activated, but the original licence is stored in the BIOS. A fresh install activates it automatically.', 'Windows অ্যাক্টিভ নয়, তবে BIOS-এ অরিজিনাল লাইসেন্স আছে। নতুন করে Windows দিলে নিজে থেকেই অ্যাক্টিভ হবে।')]);
+  // v4.3: Windows 10 support ended 14 Oct 2025; Microsoft's free extra security updates (needs sign-up) run to 12 Oct 2027
+  if (/Windows 10/i.test(S.os || '') && !/LTS/i.test(S.os)) F.push(['info', L('<b>Windows 10:</b> Microsoft support has ended. Free security updates continue until October 2027, only after signing up in Windows Update. ', '<b>Windows 10:</b> Microsoft-এর সাপোর্ট শেষ। ফ্রি নিরাপত্তা আপডেট চলবে অক্টোবর ২০২৭ পর্যন্ত, তবে Windows Update-এ গিয়ে নাম লেখাতে হয়। ')
+    + (CI.win11 === false ? L('This processor is <b>not supported by Windows 11</b>, so the laptop should cost less.', 'এই প্রসেসরে <b>Windows 11 সাপোর্ট নেই</b>, তাই দাম কম হওয়া উচিত।') : CI.win11 ? L('The processor supports Windows 11, the upgrade is free.', 'প্রসেসরে Windows 11 চলে, আপগ্রেড ফ্রি।') : L('See the "Windows 11 support" card before buying.', 'কেনার আগে "Windows 11 সাপোর্ট" কার্ডটা দেখুন।'))]);
   const removable = L(' Not a lock: a fresh Windows install removes it.', ' এটা লক নয়: নতুন Windows দিলে চলে যায়।');
   if (c.mdm.length) F.push(['info', L(`Company management (MDM/Intune) entry: ${c.mdm.map(esc).join(', ')}.`, `কোম্পানির ম্যানেজমেন্ট (MDM/Intune) এন্ট্রি: ${c.mdm.map(esc).join(', ')}।`) + removable]);
   if (CORP.azureJoined) F.push(['info', L(`Signed in to an office Microsoft (Entra/Azure AD) account${CORP.tenant ? ': ' + esc(CORP.tenant) : ''}.`, `অফিসের Microsoft (Entra/Azure AD) অ্যাকাউন্টে জয়েন করা${CORP.tenant ? ': ' + esc(CORP.tenant) : ''}।`) + removable]);
@@ -2918,7 +2950,7 @@ AR.flags = function (c, claimResults, state) {
   // v3.2: a temperature reading can be wrong (often on HP), so it is orange "check" but costs no points
   const th = AR.thermalCheck(c, state && state.tests && state.tests.stress);
   if (th && th.stuck) F.push(['info', L(`The temperature sensor gives a fixed value (stayed ${th.t}°C during the stress test). Ignore the temperature on this laptop; judge cooling by the stress test.`, `তাপমাত্রার সেন্সর একটা স্থির মান দেয় (স্ট্রেস টেস্টেও ${bnD(th.t)}°C-এ আটকে ছিল)। এই ল্যাপটপে তাপমাত্রা উপেক্ষা করুন; কুলিং বিচার করুন স্ট্রেস টেস্ট দিয়ে।`), {key:'temp'}]);
-  else if (th && th.live && th.cls !== 'ok') F.push(['warn', L(`<b>Too hot under load: up to ${th.live.max}°C</b> during the stress test (normal up to 95°C). Fan, dust or thermal paste need service.`, `<b>লোডে বেশি গরম: স্ট্রেস টেস্টে ${bnD(th.live.max)}°C পর্যন্ত</b> (স্বাভাবিক ৯৫°C পর্যন্ত)। ফ্যান, ধুলা বা থার্মাল পেস্টের সার্ভিস দরকার।`), {key:'temp'}]);
+  else if (th && th.live && th.cls !== 'ok') F.push(['warn', L(`<b>Too hot under load: up to ${th.live.max}°C</b> during the stress test (normal up to 95°C). Fan, dust or thermal paste need service.${state.tests.stress.hot ? ' The test stopped by itself for safety.' : ''}`, `<b>লোডে বেশি গরম: স্ট্রেস টেস্টে ${bnD(th.live.max)}°C পর্যন্ত</b> (স্বাভাবিক ৯৫°C পর্যন্ত)। ফ্যান, ধুলা বা থার্মাল পেস্টের সার্ভিস দরকার।${state.tests.stress.hot ? ' নিরাপত্তার জন্য টেস্ট নিজে থেমেছে।' : ''}`), {key:'temp'}]);
   else if (th && !th.live && th.cls !== 'ok') F.push(['warn', L(`<b>High temperature while not busy: ${th.t}°C</b> (normal 35–55°C). Feel the laptop and run the 3-minute stress test; the reading may be wrong.`, `<b>কিছু না চলা অবস্থায় তাপমাত্রা বেশি: ${bnD(th.t)}°C</b> (স্বাভাবিক ৩৫–৫৫°C)। ল্যাপটপে হাত দিয়ে দেখুন আর ৩ মিনিটের স্ট্রেস টেস্ট চালান; রিডিং ভুলও হতে পারে।`), {noScore:true, key:'temp'}]);
   const my = AR.madeYear(c);
   if (my.panelOld) F.push(['info', L(`<b>Display older than the laptop</b> (panel ${my.panel}, laptop ~${my.year}): old-stock or replaced panel. Check brightness, colours and dead pixels in the display test.`, `<b>ডিসপ্লে ল্যাপটপের চেয়ে পুরনো</b> (প্যানেল ${bnD(my.panel)}, ল্যাপটপ ~${bnD(my.year)}): পুরনো স্টকের প্যানেল বা ডিসপ্লে বদলানো। ডিসপ্লে টেস্টে উজ্জ্বলতা, রং আর ডেড পিক্সেল দেখুন।`), {key:'panel'}]);
@@ -3024,7 +3056,7 @@ AR.scores = function (c, state, flags) {
    - "Today" comes from the scanner (never earlier than the newest saved file),
      so turning the clock back does not extend the free period.
    ===================================================================== */
-AR.APP_VERSION = '4.2';
+AR.APP_VERSION = '4.3';
 AR.PRO_FREE_UNTIL = '2027-09-10';
 AR.SITE = 'https://arsolutionbd.com';
 AR.BUY_URL = AR.SITE + '/lapscope/buy';
@@ -3135,7 +3167,7 @@ AR.openPro = function (o) {
       const ERR = {format:L('Please enter the 12-character code.', '১২ অক্ষরের কোডটি দিন।'),
         invalid:L('This code is not valid. Check it and try again.', 'কোডটি সঠিক নয়। আবার দেখে বসান।'),
         locked:L('This code is locked (used by more than one person or shared online).', 'কোডটি লক করা (একাধিক মানুষ ব্যবহার করেছে বা অনলাইনে প্রকাশ হয়েছে)।'),
-        limit:L('This code has been activated too many times. Email us for help.', 'এই কোড অনেকবার চালু করা হয়েছে। সাহায্যের জন্য ইমেইল করুন।'),
+        limit:L('This code was moved to a new pendrive too many times. Try again after 30 days.', 'এই কোড অনেকবার নতুন পেনড্রাইভে নেওয়া হয়েছে। ৩০ দিন পরে আবার চেষ্টা করুন।'),
         network:L('No internet (or the website is not reachable). Connect to the internet once and try again.', 'ইন্টারনেট পাওয়া যায়নি (বা ওয়েবসাইটে যাওয়া যাচ্ছে না)। একবার ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।')};
       if (!j || !j.ok) { say('bad', ERR[j && j.error] || ERR.invalid); return; }
       await AR.licenseInit({today:P.today, device:P.device, lic:j.license, locked:false});

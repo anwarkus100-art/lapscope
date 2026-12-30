@@ -1,9 +1,14 @@
 ﻿<#
 ==========================================================================
- A&R LapScope A-Z  v4.2   (formerly "A&R Laptop Checker")
+ A&R LapScope A-Z  v4.3   (formerly "A&R Laptop Checker")
  Developed by A&R Solution BD  -  anwar.kus@gmail.com  -  arsolutionbd.com
  Android Apps - Windows Software - Web Solutions
 
+ v4.3 changes: pages only, the scan is the same. CPU stress test: asks first (save work,
+           charger, flat surface), reads the temperature once before the load and stops
+           by itself when it stays too hot (limits: AR.STRESS_STOP in core.js). Seller
+           claim "new or used" is checked with drive hours and battery cycles.
+           Windows 10 end-of-support note. Detail tables no longer cut off.
  v4.2 changes: automatic update (see "Automatic update" below): as soon as there is
            internet, at most one successful check a day, a newer version is downloaded,
            checked (SHA-256 from arsolutionbd.com) and installed when LapScope closes or
@@ -114,7 +119,7 @@ trap {
 }
 $app  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $app
-$AppVersion = '4.2'
+$AppVersion = '4.3'
 $LicApi = 'https://arsolutionbd.com/api/lapscope'
 $UpdInfoUrl = 'https://arsolutionbd.com/downloads/version.json'
 $UpdZipUrl  = 'https://github.com/anwarkus100-art/lapscope/raw/main/download/LapScope-latest.zip'
@@ -299,7 +304,7 @@ function Open-InBrowser([string]$target) {
 
 Write-Host ""
 Write-Host "  ==========================================================" -ForegroundColor DarkGray
-Write-Host "   A&R LapScope A-Z  v4.2  -  Laptop & PC Health Check - A to Z" -ForegroundColor Green
+Write-Host "   A&R LapScope A-Z  v4.3  -  Laptop & PC Health Check - A to Z" -ForegroundColor Green
 Write-Host "   Developed by A&R Solution BD  |  anwar.kus@gmail.com" -ForegroundColor Gray
 Write-Host "  ==========================================================" -ForegroundColor DarkGray
 Write-Host ""

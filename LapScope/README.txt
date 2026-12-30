@@ -1,4 +1,4 @@
-﻿A&R LapScope A-Z  v4.2   (formerly "A&R Laptop Checker")
+﻿A&R LapScope A-Z  v4.3   (formerly "A&R Laptop Checker")
 Laptop & PC Health Check - A to Z
 Developed by A&R Solution BD  |  anwar.kus@gmail.com  |  https://arsolutionbd.com/
 Android Apps · Windows Software · Web Solutions
@@ -7,6 +7,20 @@ Portable tool (NO installation) to check any laptop or desktop PC - new or used,
 before buying or any time - save every one on the pendrive, and compare them
 with graphs.
 Runs on Windows 10 / 11. Any brand, any processor generation.
+
+NEW IN v4.3
+  - CPU stress test is safer: before it starts it asks you to save your
+    work, plug in the charger and use a hard, flat surface. If the laptop
+    stays at 100 C or more it stops by itself and says why. (Laptops that
+    do not report their temperature: press Stop if it gets too hot.)
+  - "New or used?" in the seller's claim: choose "Sold as new" and LapScope
+    checks the hours of the drive and the battery cycles. From 100 hours or
+    20 cycles it says the laptop has been used.
+  - Windows 10 laptops: a note that Microsoft support has ended, and
+    whether the processor can run Windows 11.
+  - Details: the RAM, storage and battery tables are no longer cut off.
+  - Clearer button text, also in dark mode.
+  - Everything already saved on the pendrive keeps working.
 
 NEW IN v4.2
   - Automatic update: while LapScope is open and there is internet, it looks
@@ -270,6 +284,8 @@ D) QUESTIONS
   না। শুধু তথ্য পড়ে; BIOS, সেটিং বা রেজিস্ট্রি বদলায় না। স্ট্রেস টেস্টে
   ল্যাপটপ গরম হয়, কুলিং খারাপ হলে নিজে স্লো বা বন্ধ হতে পারে, এতে ক্ষতি
   হয় না, বরং সমস্যাটা ধরা পড়ে।
+  শুরুর আগে কাজ সেভ করতে আর চার্জার লাগাতে বলে। ১০০°C বা তার বেশি গরম হয়ে
+  থাকলে টেস্ট নিজে থেমে যায় (ল্যাপটপ তাপমাত্রা জানালে)।
 
 
 DEVELOPMENT PROCEDURE (SDLC)

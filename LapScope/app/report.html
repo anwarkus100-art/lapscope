@@ -7,7 +7,8 @@
 <script>try { if (localStorage.getItem('arlc_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
 <title>Laptop &amp; PC Health Check — A&amp;R LapScope A–Z</title>
 <!--
-  A&R LapScope A–Z v4.2 (formerly "A&R Laptop Checker") — Laptop & PC Health Check — A to Z — Developed by A&R Solution BD (anwar.kus@gmail.com)
+  A&R LapScope A–Z v4.3 (formerly "A&R Laptop Checker") — Laptop & PC Health Check — A to Z — Developed by A&R Solution BD (anwar.kus@gmail.com)
+  v4.3: question before the CPU stress test and automatic stop when too hot, "new or used" claim, detail tables no longer cut off, clearer button colours.
   v4.1: wording (any laptop or PC), share card (WhatsApp / app link / QR), RAM test (quick + Windows full test), SSD history + SSD stress test, PRO badge layout.
   v4.0: Pro licence (free until 10 Sep 2027), warranty button + battery report link on the top cards, arsolutionbd.com.
   v3.3: temperature from the CPU zone, stuck-sensor detection, live temperature during the stress test.
@@ -23,7 +24,7 @@
 -->
 <style>
   /* v3.2 design tokens — light (default) and dark ([data-theme=dark], saved per browser) */
-  :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mute:#667085;--line:#e6e9f0;--soft:#f7f8fb;--navy:#0b1730;
+  :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mute:#5b6478;--line:#e6e9f0;--soft:#f7f8fb;--navy:#0b1730;
         --ok:#15803d;--okbg:#e8f7ee;--okbar:#22c55e;--warn:#b45309;--warnbg:#fff4e5;--warnbar:#f59e0b;--bad:#b91c1c;--badbg:#fdecec;--badbar:#ef4444;
         --acc:#2563eb;--accbg:#eaf1ff;--info:#1d4ed8;--infobg:#e9f0ff;--shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.06)}
   [data-theme=dark]{--bg:#0a1020;--card:#111a2c;--ink:#e7ecf5;--mute:#93a1b8;--line:#1f2b42;--soft:#0f1727;--navy:#050b18;
@@ -63,8 +64,8 @@
   th{color:var(--mute);font-weight:600;width:34%}
   .tbl th{width:auto;background:#f9fafb}
   .muted{color:var(--mute);font-size:13px}
-  button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:9px;padding:7px 14px;margin:3px 4px 3px 0}
-  button.ghost{background:#fff;color:var(--acc)}
+  button{font:inherit;cursor:pointer;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:9px;padding:7px 14px;margin:3px 4px 3px 0}
+  button.ghost{background:#fff;color:var(--acc);border-color:var(--acc)}
   button.okb{background:var(--ok);border-color:var(--ok)} button.badb{background:#fff;color:var(--bad);border-color:var(--bad)}
   button:disabled{opacity:.5;cursor:default}
   /* overview */
@@ -166,7 +167,7 @@
   h2{border-left:0;padding-left:0;display:flex;align-items:center;gap:10px;font-size:18.5px}
   h2::before{content:"";flex:none;width:6px;height:20px;border-radius:3px;background:var(--acc)}
   .tb-btn{border-color:#334262;border-radius:10px}
-  .tb-btn.primary{background:#10b981;border-color:#10b981}
+  .tb-btn.primary{background:#047857;border-color:#10b981}
   .topbar .title b{font-size:15px}
   /* hero */
   .hero2{position:relative;overflow:hidden;border-radius:22px;padding:22px 24px;color:#fff;margin-top:6px;
@@ -229,7 +230,7 @@
   #summary{padding-top:10px} .tile .lbl .tag{margin-top:0;font-size:11.5px}
   .tile.mark.bad{border-color:var(--badbar)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--badbar) 16%,transparent),var(--shadow)}
   .tile.mark::after{display:none}
-  .star{position:absolute;top:-11px;left:14px;background:#ea580c;color:#fff;font-size:11px;font-weight:800;letter-spacing:.4px;padding:2px 9px;border-radius:99px}
+  .star{position:absolute;top:-11px;left:14px;background:#c2410c;color:#fff;font-size:11px;font-weight:800;letter-spacing:.4px;padding:2px 9px;border-radius:99px}
   .tile.mark.bad .star{background:var(--badbar)}
   .tile .lbl .st2{float:right}
   .norm{margin-top:7px;padding:6px 9px;border-radius:10px;font-size:12.5px;background:var(--okbg);color:var(--ok);font-weight:600}
@@ -271,6 +272,10 @@
   .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .advice{margin-top:10px;font-size:13.5px;padding:9px 12px;border-radius:10px;font-weight:600}
   #stressOut{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+  /* v4.3 question before the stress test, detail tables */
+  .ask{margin:10px 0;padding:14px 16px;border-radius:12px;background:var(--warnbg);border:1px solid var(--warn);color:var(--ink)}
+  .ask b{font-size:15.5px} .ask ul{margin:8px 0;padding-left:22px;line-height:1.8} .ask li.now{color:var(--bad);font-weight:700} .ask p{margin:0 0 10px;font-size:13.5px}
+  .tbl.turn th{width:36%} .tbl.turn td{overflow-wrap:anywhere} .card.wide{grid-column:1/-1}
   /* v4.0 Pro */
   .probadge{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:1px 7px;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#ea580c);color:#fff;vertical-align:2px;cursor:help}
   .prolock{margin-top:6px;padding:10px 12px;border-radius:12px;border:1px dashed #f59e0b;background:var(--warnbg);font-size:13.5px}
@@ -317,7 +322,7 @@
   @media (max-width:760px){.tests{grid-template-columns:repeat(3,1fr)}}
   @media (max-width:900px){.hero2{grid-template-columns:1fr;padding:18px} .hero2 .ring{margin:0 auto} .verdict{font-size:15px} .issues{grid-template-columns:1fr} .sres{grid-template-columns:1fr}}
   @media (max-width:640px){.keys{grid-template-columns:repeat(2,1fr)} .keys .key:first-child{grid-column:1 / -1} .topbar .in{flex-wrap:nowrap;gap:8px;padding:8px 12px} .topbar .title,.brandmark .txt{display:none} .brandmark{margin-right:auto} #btnCompare,#savePill{display:none} .tb-btn{padding:6px 9px;font-size:13px} .tests{grid-template-columns:repeat(2,1fr)} .batnow{font-size:28px}}
-  @media print{[data-theme=dark]{--bg:#fff;--card:#fff;--ink:#101828;--mute:#667085;--line:#e6e9f0;--soft:#f7f8fb;--ok:#15803d;--okbg:#e8f7ee;--warn:#b45309;--warnbg:#fff4e5;--bad:#b91c1c;--badbg:#fdecec;--info:#1d4ed8;--infobg:#e9f0ff;--acc:#2563eb;--accbg:#eaf1ff;color-scheme:light}
+  @media print{[data-theme=dark]{--bg:#fff;--card:#fff;--ink:#101828;--mute:#5b6478;--line:#e6e9f0;--soft:#f7f8fb;--ok:#15803d;--okbg:#e8f7ee;--warn:#b45309;--warnbg:#fff4e5;--bad:#b91c1c;--badbg:#fdecec;--info:#1d4ed8;--infobg:#e9f0ff;--acc:#2563eb;--accbg:#eaf1ff;color-scheme:light}
     [data-theme=dark] .hl{background:#fff1b8;color:#101828} [data-theme=dark] .labelbox{background:#fff8ec;border-color:#f2c48d} [data-theme=dark] .labelbox label{color:#7a4a0a} [data-theme=dark] footer .brand .amp{color:#000}
     .scorenote,.hero2 .ring .num span,.hero2 .hsub,.hero2 .muted{color:#475467!important} .hero2 .cat .bar{background:#e6e9f0} .verdict{border:1px solid #999} .tests{display:none!important} .tile.mark{box-shadow:none}}
   @media print{.hero2{color:#000;background:#fff;border:1px solid #ccc} .hero2 .ring .num b{color:#000} .hlabel,.hchip{color:#000;border-color:#999} #themeBtn{display:none}}
@@ -327,7 +332,7 @@
   #updateBar a{padding:9px 16px;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:700;text-decoration:none}
   .bars:empty{display:none} button:disabled{opacity:.5;cursor:default}
   .todo{display:inline-block;margin:12px 0 0 8px;padding:8px 14px;border-radius:12px;background:#fff;color:#1d4ed8;font-weight:700;font-size:15px;text-decoration:none}
-  .ssdhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)} .ssdhead b{font-size:16px} .ssdhead span{font-weight:700;color:#0d9488} .ssdhead small{flex-basis:100%;font-size:13px;color:var(--mute)}
+  .ssdhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)} .ssdhead b{font-size:16px} .ssdhead span{font-weight:700;color:#0f766e} [data-theme=dark] .ssdhead span{color:#2dd4bf} .ssdhead small{flex-basis:100%;font-size:13px;color:var(--mute)}
   .ssdgo{display:grid;grid-template-columns:1fr 1fr;gap:14px} .ssdgo p{margin:6px 0 0}
   @media (max-width:640px){.ssdgo{grid-template-columns:1fr} .todo{margin-left:0} .topbar .in{gap:6px;padding:8px 10px} .topbar .az{display:none} .tb-btn{white-space:nowrap;padding:6px 8px}}
 </style>
@@ -421,6 +426,8 @@
         <input id="cDisk" type="number" min="1" placeholder="512 (1TB = 1000)"></label>
       <label><span data-bn="স্ক্রিন সাইজ (ইঞ্চি)">Screen size (inch)</span>
         <input id="cScreen" type="number" step="0.1" placeholder="14 / 15.6"></label>
+      <label><span data-bn="নতুন, না পুরোনো?">New or used?</span>
+        <select id="cCond"><option value="" data-bn="— বাছুন —">— select —</option><option value="new" data-bn="নতুন বলেছে">Sold as new</option><option value="used" data-bn="পুরোনো বলেছে">Sold as used</option></select></label>
       <label class="price"><span data-bn="চাওয়া দাম (টাকা)">Asking price (Tk)</span>
         <input id="cPrice" type="number" min="0" step="500" placeholder="45000"></label>
     </div>
@@ -504,6 +511,7 @@
     <div class="panel" id="pStress">
       <p data-bn="সব কোর ফুল লোডে চালিয়ে দেখা হবে ল্যাপটপ গরম হয়ে <b>স্পিড কমিয়ে দেয় কিনা (থ্রটলিং)</b>, বা হ্যাং অথবা বন্ধ হয়ে যায় কিনা। ফ্যানের আওয়াজ আর কিবোর্ডের উপরের তাপ খেয়াল করুন। <b>চার্জার লাগিয়ে চালান।</b>">Runs all cores at full load to see whether the laptop <b>slows down when hot (throttling)</b>, freezes or shuts down. Listen to the fan and feel the heat above the keyboard. <b>Run it with the charger plugged in.</b></p>
       <button data-s="60" data-bn="১ মিনিট">1 minute</button><button data-s="180" data-bn="৩ মিনিট">3 minutes</button><button data-s="600" data-bn="১০ মিনিট">10 minutes</button><button class="ghost" id="stressStop" data-bn="থামান">Stop</button>
+      <div class="ask" id="stressAsk" role="group" aria-labelledby="stressAskT" hidden></div>
       <div class="bars" id="stressBars"></div>
       <div id="stressOut"></div>
       <div id="stressRes"></div>
@@ -552,7 +560,7 @@
   <div class="dev"><span data-bn="ডেভেলপ করেছে">Developed by</span> <a class="brand" href="https://arsolutionbd.com/" target="_blank" rel="noopener">A<span class="amp">&amp;</span>R Solution BD</a></div>
   <div class="tagline">Android Apps · Windows Software · Web Solutions</div>
   <div>🌐 <a href="https://arsolutionbd.com/" target="_blank" rel="noopener"><b>arsolutionbd.com</b></a> · <a href="mailto:anwar.kus@gmail.com">anwar.kus@gmail.com</a></div>
-  <div class="muted" data-bn="A&amp;R LapScope A–Z v4.2 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.2 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
+  <div class="muted" data-bn="A&amp;R LapScope A–Z v4.3 · ল্যাপটপ ও পিসির A–Z স্বাস্থ্য পরীক্ষা · অফলাইন টুল, ল্যাপটপের কোনো তথ্য ইন্টারনেটে পাঠানো হয় না">A&amp;R LapScope A–Z v4.3 · Laptop &amp; PC Health Check — A to Z · Offline tool, no laptop data is sent anywhere</div>
 </footer>
 
 <script src="core.js"></script>
@@ -733,7 +741,7 @@ function renderKeySpecs(sc){
 /* the newest saved copy had changes from another page (e.g. price or name from the comparison) */
 function syncFromState(){
   const act = document.activeElement;
-  ['cTier','cGen','cModel','cRam','cDisk','cScreen','cPrice'].forEach(id => { const el = $('#' + id); if (el !== act) el.value = ST.claims[id] != null ? ST.claims[id] : ''; });
+  ['cTier','cGen','cModel','cRam','cDisk','cScreen','cCond','cPrice'].forEach(id => { const el = $('#' + id); if (el !== act) el.value = ST.claims[id] != null ? ST.claims[id] : ''; });
   if (lblIn !== act) lblIn.value = AR.labelOf(ST);
   if (noteIn !== act) noteIn.value = AR.noteOf(ST);
   clBoxes.forEach((b, i) => { b.checked = ST.checks.includes(i); }); clUpd();
@@ -816,10 +824,10 @@ const gSel = $('#cGen');
 for (let i = 1; i <= 14; i++) gSel.insertAdjacentHTML('beforeend', `<option value="${i}">${num(i)}</option>`);
 function renderClaimTable(res){
   $('#claimOut').innerHTML = res.length
-    ? `<table class="tbl" style="margin-top:10px"><tr><th>${L('Item', 'জিনিস')}</th><th>${L('Seller said', 'বিক্রেতা বলেছে')}</th><th>${L('Actually has', 'আসলে আছে')}</th><th>${L('Result', 'ফল')}</th></tr>${res.map(r => `<tr><td>${r.label}</td><td>${esc(r.said)}</td><td>${esc(r.real)}</td><td>${r.ok ? `<span class="badge b-ok">${L('✔ Match', '✔ মিলেছে')}</span>` : `<span class="badge b-bad">${L('✖ Mismatch', '✖ মেলেনি')}</span>` + (r.why ? '<br><span class="muted">' + esc(r.why) + '</span>' : '')}</td></tr>`).join('')}</table>`
+    ? `<table class="tbl" style="margin-top:10px"><tr><th>${L('Item', 'জিনিস')}</th><th>${L('Seller said', 'বিক্রেতা বলেছে')}</th><th>${L('Actually has', 'আসলে আছে')}</th><th>${L('Result', 'ফল')}</th></tr>${res.map(r => `<tr><td>${r.label}</td><td>${esc(r.said)}</td><td>${esc(r.real)}</td><td>${r.na ? `<span class="badge b-na">${L('Cannot be checked', 'যাচাই করা যায় না')}</span>` : r.ok ? `<span class="badge b-ok">${L('✔ Match', '✔ মিলেছে')}</span>` : `<span class="badge b-bad">${L('✖ Mismatch', '✖ মেলেনি')}</span>` + (r.why ? '<br><span class="muted">' + esc(r.why) + '</span>' : '')}</td></tr>`).join('')}</table>`
     : '';
 }
-['cTier','cGen','cModel','cRam','cDisk','cScreen','cPrice'].forEach(id => {
+['cTier','cGen','cModel','cRam','cDisk','cScreen','cCond','cPrice'].forEach(id => {
   const el = $('#' + id);
   if (ST.claims[id] != null) el.value = ST.claims[id];
   el.addEventListener('input', () => { ST.claims[id] = el.value; save('claims.' + id); renderOverview(); });
@@ -855,7 +863,9 @@ function renderSummary(){
   // ★ 2. CPU stress: speed drop against the normal limit for that duration
   {
     const sv = stressInfo();
-    if (sv) tile(sv.cls, '🔥 ' + L(`CPU stress (${sv.mins} min)`, `প্রসেসর স্ট্রেস (${bnD(sv.mins)} মিনিট)`),
+    if (sv && sv.hot) tile(sv.cls, '🔥 ' + L('CPU stress', 'প্রসেসর স্ট্রেস'), `<span style="color:var(--${sv.cls})">${num(sv.hot)}°C</span> <span style="font-size:15px;color:var(--mute);font-weight:600">${L(`stopped after ${sv.dur} s`, `${bnD(sv.dur)} সেকেন্ডে থেমেছে`)}</span>`,
+        `<div>${sv.label}</div><div class="muted">${sv.advice}</div>`, {mark:true, tag:[sv.cls, word[sv.cls]]});
+    else if (sv) tile(sv.cls, '🔥 ' + L(`CPU stress (${sv.mins} min)`, `প্রসেসর স্ট্রেস (${bnD(sv.mins)} মিনিট)`),
         `<span style="color:var(--${sv.cls})">${num(sv.drop)}%</span> <span style="font-size:15px;color:var(--mute);font-weight:600">${L('speed drop', 'স্পিড কমেছে')}</span>`,
         `<div class="norm">✔ ${sv.normal}</div>${stressScale(sv, false)}<div>${sv.label}</div>`
         + (sv.first ? `<div class="muted">${L('Speed ', 'স্পিড ')}${num(100)} → ${num(Math.max(0, 100 - sv.drop))}</div>` : ''),
@@ -992,7 +1002,8 @@ function renderDetails(){
   const na = v => (v === undefined || v === null || v === '') ? `<span class="muted">${L('not found', 'পাওয়া যায়নি')}</span>` : esc(v);
   const kv = (title, rows) => `<div class="card"><b>${title}</b><table>${rows.filter(Boolean).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>`;
   const tbl = (title, cols, rows) => !rows.length ? `<div class="card"><b>${title}</b><p class="muted">${L('Nothing found.', 'কিছু পাওয়া যায়নি।')}</p></div>`
-    : `<div class="card"><b>${title}</b><table class="tbl"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${na(r[c[1]])}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    : cols.length > 4 && rows.length < 3 ? `<div class="card"><b>${title}</b><table class="tbl turn">${cols.map(c => `<tr><th scope="row">${c[0]}</th>${rows.map(r => `<td>${na(r[c[1]])}</td>`).join('')}</tr>`).join('')}</table></div>`
+    : `<div class="card${cols.length > 4 ? ' wide" tabindex="0' : ''}"><b>${title}</b><table class="tbl"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${na(r[c[1]])}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const det = [];
   det.push(kv(L('Laptop', 'ল্যাপটপ'), [
     [L('Brand', 'ব্র্যান্ড'), na(S.manufacturer)], [L('Model', 'মডেল'), na(S.model)], [L('Product name / version', 'প্রোডাক্ট নাম / ভার্সন'), na([S.productName, S.productVersion].filter(Boolean).join(' · '))],
@@ -1025,7 +1036,7 @@ function renderDetails(){
     ['TPM', na(SEC.tpm)], ['Secure Boot', SEC.secureBoot === true ? L('on', 'চালু') : SEC.secureBoot === false ? L('off', 'বন্ধ') : na()]
   ]));
   det.push(tbl(L('RAM modules', 'র‍্যাম স্টিক'), [[L('Slot', 'স্লট'),'slot'],['GB','gb'],[L('Type', 'ধরন'),'tname'],[L('Speed MHz', 'স্পিড MHz'),'speed'],[L('Max MHz', 'সর্বোচ্চ MHz'),'maxSpeed'],[L('Maker', 'মেকার'),'maker'],[L('Part no.', 'পার্ট নং'),'part'],[L('Serial', 'সিরিয়াল'),'sn']], C.mods.map(m => Object.assign({}, m, {tname: AR.RAMTYPE[+m.type] || AR.RAMTYPE[+m.oldType] || ''}))));
-  det.push(tbl(L('Storage', 'স্টোরেজ'), [[L('Name', 'নাম'),'name'],[L('Type', 'ধরন'),'media'],[L('Bus', 'বাস'),'bus'],[L('Generation', 'জেনারেশন'),'genTxt'],['GB','sizeGB'],[L('Health', 'হেলথ'),'health'],[L('Power-on hours', 'চালু ঘণ্টা'),'powerOnHours'],[L('Wear %', 'ক্ষয় %'),'wear'],[L('Temp °C', 'তাপ °C'),'tempC'],[L('Serial', 'সিরিয়াল'),'sn']], arr(D.disks).map(x => Object.assign({}, x, {genTxt:AR.genText(x), wear:AR.isHdd(x) ? '' : x.wear}))));
+  det.push(tbl(L('Storage', 'স্টোরেজ'), [[L('Name', 'নাম'),'name'],[L('Type', 'ধরন'),'media'],[L('Bus', 'বাস'),'bus'],[L('Generation', 'জেনারেশন'),'genTxt'],['GB','sizeGB'],[L('Health', 'হেলথ'),'health'],[L('Power-on hours', 'চালু ঘণ্টা'),'powerOnHours'],[L('Wear %', 'ক্ষয় %'),'wear'],[L('Temp °C', 'তাপ °C'),'tempC'],[L('Serial', 'সিরিয়াল'),'sn']], arr(D.disks).map(x => Object.assign({}, x, {genTxt:AR.genText(x) || '—', wear:AR.isHdd(x) ? '—' : x.wear}))));
   det.push(tbl(L('Partitions', 'পার্টিশন'), [[L('Drive', 'ড্রাইভ'),'drive'],[L('Total GB', 'মোট GB'),'sizeGB'],[L('Free GB', 'ফাঁকা GB'),'freeGB']], arr(D.volumes)));
   det.push(tbl(L('Battery', 'ব্যাটারি'), [[L('Name / part', 'নাম / পার্ট'),'id'],[L('Made by', 'তৈরি করেছে'),'makerName'],[L('Maker code', 'মেকার কোড'),'maker'],[L('Chemistry', 'কেমিস্ট্রি'),'chemistry'],[L('Design mWh', 'ডিজাইন mWh'),'design'],[L('Full charge mWh now', 'এখন ফুল চার্জ mWh'),'full'],[L('Cycles', 'সাইকেল'),'cycles'],[L('Made', 'তৈরির তারিখ'),'manufactured'],[L('Serial', 'সিরিয়াল'),'serial']], arr(B.batteries).map(x => Object.assign({}, x, {makerName: AR.battMaker(x.maker).name || L('unknown', 'অজানা')}))));
   det.push(tbl(L('Display panel', 'ডিসপ্লে প্যানেল'), [[L('Maker code', 'মেকার কোড'),'maker'],[L('Name', 'নাম'),'name'],[L('Product', 'প্রোডাক্ট'),'product'],[L('Size (inch)', 'সাইজ (ইঞ্চি)'),'inches'],[L('Year made', 'তৈরির সাল'),'year'],[L('Week', 'সপ্তাহ'),'week']], arr(D.monitors)));
@@ -1112,6 +1123,11 @@ function renderStressRes(){
   const v = stressInfo(), el = $('#stressRes');
   if (!v) { el.innerHTML = ''; return; }
   const bg = {ok:'var(--okbg)', warn:'var(--warnbg)', bad:'var(--badbg)'}[v.cls];
+  if (v.hot) {
+    el.innerHTML = `<div class="sres"><div><div class="muted">${L(`Result · stopped by itself after ${v.dur} s`, `ফলাফল · ${bnD(v.dur)} সেকেন্ডে নিজে থেমেছে`)}</div><div class="big" style="color:var(--${v.cls})">${num(v.hot)}°C</div><span class="res" style="background:${bg};color:var(--${v.cls})">${v.label}</span></div>`
+      + `<div><div class="muted">${L(`Speed drop until then: ${v.drop}%`, `ততক্ষণে স্পিড কমেছে: ${bnD(v.drop)}%`)}</div><div class="advice" style="background:${bg};color:var(--${v.cls})">${v.advice}</div></div></div>`;
+    return;
+  }
   el.innerHTML = `<div class="sres"><div><div class="muted">${L(`Result · ${v.mins} min test`, `ফলাফল · ${bnD(v.mins)} মিনিটের টেস্ট`)}${v.lim.perf ? ' · ' + L('H-series limits', 'H সিরিজের সীমা') : ''}</div>`
     + `<div class="big" style="color:var(--${v.cls})">${num(v.drop)}% <small>${L('speed drop', 'স্পিড কমেছে')}</small></div>`
     + `<span class="res" style="background:${bg};color:var(--${v.cls})">${v.label}</span>`
@@ -1133,7 +1149,7 @@ function renderTests(){
     b.classList.remove('done', 'part', 'fail');
     if (ok != null) b.classList.add(ok >= 0.9 ? 'done' : ok >= 0.5 ? 'part' : 'fail');
     b.querySelector('.st').textContent = !v ? L('Not done', 'হয়নি') : ok == null ? L('Choose result', 'ফল বাছুন')
-      : (b.dataset.t === 'stress' && sv ? (ok >= 0.9 ? '✔ ' : ok >= 0.5 ? '⚠ ' : '✖ ') + num(sv.drop) + '%' : ok >= 0.9 ? L('✔ OK', '✔ ঠিক') : ok >= 0.5 ? L('⚠ Check', '⚠ দেখুন') : L('✖ Problem', '✖ সমস্যা'));
+      : (b.dataset.t === 'stress' && sv ? (ok >= 0.9 ? '✔ ' : ok >= 0.5 ? '⚠ ' : '✖ ') + (sv.hot ? num(sv.hot) + '°C' : num(sv.drop) + '%') : ok >= 0.9 ? L('✔ OK', '✔ ঠিক') : ok >= 0.5 ? L('⚠ Check', '⚠ দেখুন') : L('✖ Problem', '✖ সমস্যা'));
   });
   const ts = AR.testsSummary(ST.tests, DATA ? C : null), nWarn = ts.run - ts.passed;
   $('#tProg').innerHTML = `<b>${L(`${ts.run} / ${ts.total} done`, `${bnD(ts.run)} / ${bnD(ts.total)} হয়েছে`)}</b><span class="kbar"><i style="width:${ts.run / ts.total * 100}%"></i></span>`
@@ -1301,54 +1317,92 @@ if (navigator.getBattery) navigator.getBattery().then(bt => {
 }); else $('#bChg').textContent = L('Not supported in this browser — use Edge or Chrome', 'এই ব্রাউজারে সাপোর্ট নেই, Edge বা Chrome-এ খুলুন');
 
 /* CPU stress */
-let workers = [], stressTimer = 0;
+let workers = [], stressTimer = 0, stressRun = 0;
 $('#stressOut').textContent = L('Ready.', 'প্রস্তুত।');
 const WORKER_SRC = `let run=true;onmessage=e=>{if(e.data==='stop')run=false;};
   (function go(){let n=0,x=0;const t=performance.now();while(performance.now()-t<1000){for(let i=0;i<20000;i++){x+=Math.sqrt(i*x+1)%7;}n++;}postMessage(n);if(run)setTimeout(go,0);})();`;
 function stressStop(msg){
+  stressRun++; $('#stressAsk').hidden = true;
   workers.forEach(w => { try { w.postMessage('stop'); w.terminate(); } catch (e) {} }); workers = []; clearInterval(stressTimer);
   if (msg) $('#stressOut').textContent += '\n' + msg;
 }
+/* v4.3: before the load starts: save your work, charger, flat surface (owner, 2026-12-29) */
+let onCharger = null;   // null = the browser does not say
+if (navigator.getBattery) navigator.getBattery().then(bt => {
+  const f = () => { onCharger = bt.charging; const li = $('#askChg'); if (li) askCharger(li); };
+  f(); bt.addEventListener('chargingchange', f);
+}).catch(() => {});
+function askCharger(li){
+  li.className = onCharger === false ? 'now' : '';
+  li.textContent = onCharger === false ? L('The charger is not connected: plug it in now', 'চার্জার লাগানো নেই, এখনই লাগান') : L('Plug in the charger', 'চার্জার লাগান');
+}
+function stressAsk(dur){
+  ramStop(); stressStop();
+  const box = $('#stressAsk'), canStop = SERVER && DATA && AR.thermalPick(C), m = dur / 60;
+  box.innerHTML = `<b id="stressAskT">${L('Before you start', 'শুরু করার আগে')}</b><ul><li>${L('Save all open work and close other programs', 'খোলা সব কাজ সেভ করুন, অন্য প্রোগ্রাম বন্ধ করুন')}</li><li id="askChg"></li><li>${L('Put the laptop on a hard, flat surface, not on a bed', 'ল্যাপটপ শক্ত সমান জায়গায় রাখুন, বিছানায় নয়')}</li></ul>`
+    + `<p>${canStop ? L(`If it stays at ${AR.STRESS_STOP.hot}°C or more, the test stops by itself.`, `${bnD(AR.STRESS_STOP.hot)}°C বা তার বেশি গরম হয়ে থাকলে টেস্ট নিজে থেমে যাবে।`)
+      : L('This laptop does not report its temperature, so the test cannot stop by itself. If it gets too hot to touch, press Stop.', 'এই ল্যাপটপের তাপমাত্রা জানা যায় না, তাই টেস্ট নিজে থামতে পারবে না। হাত রাখা যায় না এমন গরম হলে "থামান" চাপুন।')}</p>`
+    + `<button id="askGo">▶ ${L(`Start (${m} min)`, `শুরু করুন (${bnD(m)} মিনিট)`)}</button><button class="ghost" id="askNo">${L('Cancel', 'বাতিল')}</button>`;
+  askCharger($('#askChg')); box.hidden = false;
+  $('#askNo').onclick = () => { box.hidden = true; };
+  $('#askGo').onclick = () => stressGo(dur);
+  $('#askGo').focus();
+}
 document.querySelectorAll('#pStress [data-s]').forEach(b => b.onclick = () => {
   if (+b.dataset.s >= 600 && !AR.isPro()) { openPro(); return; }   // v4.0: 10-minute test is Pro
+  stressAsk(+b.dataset.s);
+});
+async function stressGo(dur){
   stressStop();
-  const dur = +b.dataset.s, n = navigator.hardwareConcurrency || 4;
-  const sec = []; let cur = 0, t = 0;
+  const run = stressRun, n = navigator.hardwareConcurrency || 4;
+  const sec = []; let cur = 0, t = 0, busy = false;
   // v3.3: read the temperature live every 5 s while the processor works (only when started from the pendrive)
+  // v4.3: also once before the load, so a real sensor is told from a stuck one
   const temps = [];
   const pollTemp = async () => {
+    if (busy) return; busy = true;
     try {
-      const r = await fetch('/api/temp', {method:'POST', headers:{'X-AR-Token':TOKEN}});
-      if (r.ok) { const j = await r.json(), z = AR.zoneTemp(j && j.zones, 't'); if (z) temps.push(z.t); }
+      const at = t, r = await fetch('/api/temp', {method:'POST', headers:{'X-AR-Token':TOKEN}});
+      if (r.ok) { const j = await r.json(), z = AR.zoneTemp(j && j.zones, 't'); if (z && run === stressRun) { temps.push({t:z.t, s:at}); if (AR.stressTooHot(temps)) finish(z.t); } }
     } catch (e) {}
+    busy = false;
   };
+  const bars = $('#stressBars'); bars.innerHTML = '';
+  $('#stressOut').textContent = L('Starting…', 'শুরু হচ্ছে…');
+  if (SERVER) { await Promise.race([pollTemp(), new Promise(f => setTimeout(f, 4000))]); if (run !== stressRun) return; }
   try {
     const url = URL.createObjectURL(new Blob([WORKER_SRC], {type:'text/javascript'}));
     for (let i = 0; i < n; i++) { const w = new Worker(url); w.onmessage = e => cur += e.data; workers.push(w); }
   } catch (e) { $('#stressOut').textContent = L('✖ The stress test cannot run in this browser (', '✖ এই ব্রাউজারে স্ট্রেস টেস্ট চলছে না (') + e.name + L('). Use Edge or Chrome.', ')। Edge বা Chrome ব্যবহার করুন।'); return; }
-  const bars = $('#stressBars'); bars.innerHTML = '';
+  const speeds = () => {
+    const first = sec.slice(1, 6).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(5, sec.length - 1));
+    const nowAvg = sec.slice(-5).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(5, sec.length));
+    return {first, nowAvg, drop:(first && t >= 10) ? Math.max(0, Math.round((1 - nowAvg / first) * 100)) : (t >= dur ? 0 : null)};
+  };
+  // hot = °C when the test stops itself, else 0 (the full time has passed)
+  const finish = hot => {
+    const {first, nowAvg, drop} = speeds(), used = hot ? Math.max(1, t) : dur, tv = temps.map(x => x.t);
+    // v3.2: the normal limit depends on the test length and the processor (U vs H series)
+    const v = AR.stressVerdict(drop, used, DATA ? C : null, hot), sym = {ok:'✔ ', warn:'⚠ ', bad:'✖ '}[v.cls];
+    stressStop(hot ? L(`Stopped by itself: ${hot}°C is too hot. See the result below.`, `নিজে থেমেছে: ${bnD(hot)}°C, বেশি গরম। নিচে ফলাফল দেখুন।`) : L('Finished — see the result below.', 'শেষ — নিচে ফলাফল দেখুন।'));
+    setTest('stress', hot ? sym + `Stopped after ${used} s: too hot (${hot}°C)` : sym + `${dur / 60} min, speed drop ${v.drop}% (normal up to ${v.lim.ok}%)`,
+      hot ? sym + `${bnD(used)} সেকেন্ডে থেমেছে: বেশি গরম (${bnD(hot)}°C)` : sym + `${bnD(dur / 60)} মিনিট, স্পিড কমেছে ${bnD(v.drop)}% (স্বাভাবিক ${bnD(v.lim.ok)}% পর্যন্ত)`, v.score,
+      Object.assign({drop:v.drop, dur:used, first:Math.round(first), last:Math.round(nowAvg)}, hot ? {hot} : {},
+        tv.length > 1 ? {temp:{min:Math.min(...tv), max:Math.max(...tv), n:tv.length, start:tv[0], end:tv[tv.length - 1]}} : {}));
+  };
   stressTimer = setInterval(() => {
     t++; sec.push(cur); cur = 0;
     if (SERVER && t % 5 === 2 && t < dur) pollTemp();
-    const tNow = temps.length ? ` · 🌡 ${temps[temps.length - 1]}°C` : '';
+    const tNow = temps.length ? ` · 🌡 ${temps[temps.length - 1].t}°C` : '';
     const view = sec.slice(-120), max = Math.max(...view);
     bars.innerHTML = view.map(v => `<i style="height:${max ? v / max * 100 : 0}%"></i>`).join('');
-    const first = sec.slice(1, 6).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(5, sec.length - 1));
-    const nowAvg = sec.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, sec.length);
-    const drop = (first && t >= 10) ? Math.max(0, Math.round((1 - nowAvg / first) * 100)) : (t >= dur ? 0 : null);
+    const {first, nowAvg, drop} = speeds();
     $('#stressOut').textContent = L(
       `Running: ${t}/${dur} s · ${n} threads${tNow}\nStart speed: ${Math.round(first)} · Current speed: ${Math.round(nowAvg)} · Drop: ${drop == null ? 'measuring…' : drop + '%'}`,
       `চলছে: ${bnD(t)}/${bnD(dur)} সেকেন্ড · ${bnD(n)} থ্রেড${bnD(tNow)}\nশুরুর স্পিড: ${bnD(Math.round(first))} · এখনকার স্পিড: ${bnD(Math.round(nowAvg))} · কমেছে: ${drop == null ? 'মাপা হচ্ছে…' : bnD(drop) + '%'}`);
-    if (t >= dur) {
-      // v3.2: the normal limit depends on the test length and the processor (U vs H series)
-      const v = AR.stressVerdict(drop, dur, DATA ? C : null), sym = {ok:'✔ ', warn:'⚠ ', bad:'✖ '}[v.cls];
-      stressStop(L('Finished — see the result below.', 'শেষ — নিচে ফলাফল দেখুন।'));
-      setTest('stress', sym + `${dur / 60} min, speed drop ${v.drop}% (normal up to ${v.lim.ok}%)`, sym + `${bnD(dur / 60)} মিনিট, স্পিড কমেছে ${bnD(v.drop)}% (স্বাভাবিক ${bnD(v.lim.ok)}% পর্যন্ত)`, v.score,
-        Object.assign({drop:v.drop, dur, first:Math.round(first), last:Math.round(nowAvg)},
-          temps.length ? {temp:{min:Math.min(...temps), max:Math.max(...temps), n:temps.length, start:temps[0], end:temps[temps.length - 1]}} : {}));
-    }
+    if (t >= dur) finish(0);
   }, 1000);
-});
+}
 $('#stressStop').onclick = () => stressStop(L('Stopped.', 'থামানো হলো।'));
 window.addEventListener('beforeunload', () => stressStop());
 
