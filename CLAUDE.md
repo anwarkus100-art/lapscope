@@ -30,6 +30,7 @@ The same 7 steps are in the header of `checker.ps1` ("Engineering procedure").
 | `LapScope/app/core.js` | Shared logic: scoring, locks, licence check, language, QR |
 | `LapScope/app/report.html`, `compare.html` | Report and comparison pages |
 | `download/LapScope-latest.zip` | The published version; the website button and the automatic update download it |
+| `tests/pages.js` | Page tests in headless Chromium: `node tests/pages.js [folder for screenshots]` (made-up laptops only) |
 | `tests/app.ps1` | End-to-end test; GitHub Actions runs it on Windows at every push |
 | `LapScope/README.txt` | User guide, English + Bangla, "NEW IN" list |
 
@@ -78,8 +79,8 @@ on close or at the next start. No match = download button only. It never touches
 **System safety** (v4.2 code read 2026-12-29, not a new test run):
 - No driver, service, kernel call, registry write, BIOS change or partition/format command. It reads through WMI/CIM,
   event logs and `powercfg`. Keep it that way in every version.
-- So the code has no direct way to cause a blue screen, but load can expose a weak laptop: CPU stress (no stop on
-  overheating yet, see `NEXT-VERSION.md`), RAM test (max 1 GB, 30 s), SSD test (temporary file, normally 1-4 GB). All start only by button.
+- So the code has no direct way to cause a blue screen, but load can expose a weak laptop: CPU stress (from v4.3 it
+  stops by itself when too hot: `AR.STRESS_STOP` in `core.js`; needs a laptop that reports its temperature), RAM test (max 1 GB, 30 s), SSD test (temporary file, normally 1-4 GB). All start only by button.
 - Nothing starts by itself later: no scheduled task or startup entry. "Finish" or closing the black window ends it; closing
   only the browser leaves the window open until 6 hours without use.
 
@@ -111,10 +112,7 @@ Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","a
    `AR.APP_VERSION`), header and footer of both pages, `README.txt` + "NEW IN vX.Y".
 2. Test the pages in headless Chromium with sample data (both languages, dark, phone width).
    Push a branch: the Windows test must pass. SSD generation needs a real NVMe laptop.
-   How: serve `LapScope/` with a small local Node server that fills the placeholders the scanner fills in the pages
-   (`/*__DATA__*/null`, `/*__TOKEN__*/''`, `/*__ID__*/''`, `/*__TODAY__*/''`), answers `POST /api/...` with JSON and
-   `/Data/laptops.js` with `window.AR_LAPTOPS=[...]`; open `report.html#bn` / `#en` in Playwright. Setting `__TODAY__`
-   to 2027-09-10 and 2027-09-11 tests the Pro lock. Use made-up laptops only, never a real serial number.
+   Pages: `tests/pages.js`; `today` in a scenario set to 2027-09-10 / 2027-09-11 tests the Pro lock. Never use a real serial number.
 3. `git archive --format=zip -o download/LapScope-latest.zip HEAD LapScope`, commit, push to `main`.
 4. Website repo: `version.json` = version, date, size and `sha256` of that exact ZIP, plus the version
    on `/lapscope/`. **This step sends the update to every user's LapScope**, so do it last,
