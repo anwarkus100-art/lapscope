@@ -102,9 +102,9 @@ Both are `POST` with JSON `{"code":"LS7K-9QPM-4XWT","device":"<pen drive ID>","a
 - **Copies** (tested 2026-12-25, v4.1 and v4.2): a licence copied to another pen drive, or edited, does not work there;
   Pro stays locked. The server must count the different `device` values per code and answer `limit` / `locked`.
   Known gap: a full disk image can copy the volume serial too.
-- **Term is not decided** (owner: Tk 100 for one year or for life). v4.0-v4.2 say "lifetime" in the app and README, and
-  their licence has no end date. One year needs a new version (end date inside the signed text, new wording)
-  before sales start; the server sees the version in `app`.
+- **Term: lifetime** (owner, 2026-12-30). Planned for the version after v4.3: two packages, Pro (Tk 100, limited number of laptops)
+  and Max (Tk 199-200, unlimited); limit and price still open, see `NEXT-VERSION.md`. The package must be inside the signed text, so it needs a
+  new licence format; v4.0-v4.3 know no package or limit. The server sees the version in `app`: do not sell to old versions, ask to update first.
 - The private key lives only in the website's secret settings and the owner's backup. Never in a repo.
 
 ## New version
